@@ -190,6 +190,15 @@ h1{font-size:32px;font-weight:700;letter-spacing:-.02em;margin:0;line-height:1.1
 .gneed{font-size:13px;color:var(--amber)} .gneed.ok{color:var(--muted)}
 .gwhob{margin-top:8px;font-size:13px}
 .gwho{font-size:13.5px;color:var(--ink-2);margin:4px 0 0}
+.gin{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0 0;font-size:13.5px}
+.gin .l{color:var(--ink-2);margin-right:2px}
+.gin .p{padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid var(--line-2);color:var(--ink)}
+.gin .p.me{background:rgba(255,255,255,.9);color:#14213A;border-color:#fff}
+.gin .none{color:var(--muted)}
+.ghearts{font-size:12.5px;color:var(--muted);margin:6px 0 0;line-height:1.5}
+.gv.talk{border-color:rgba(255,255,255,.45)}
+.glast{display:block;width:100%;text-align:left;margin:8px 0 0;padding:8px 10px;border-radius:10px;border:1px dashed var(--line-2);background:rgba(255,255,255,.04);color:var(--ink-2);font:inherit;font-size:13px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.glast b{color:var(--ink)}
 .gby{margin:8px 0 0;font-size:13px;color:var(--muted)}
 .gtalkb{margin-top:10px;font-size:13.5px;display:block}
 .gtalk{margin:8px 0 0;padding:10px 0 0;border-top:1px solid var(--line)}
@@ -384,7 +393,7 @@ h1,.sub,.sech,.run .rh{text-shadow:0 1px 12px rgba(0,0,0,.3)}
 /* The pre-commit hook in the pm-final clone rewrites this time on every commit that touches this
    file. The version check at the bottom reads it, and the script text, to tell an old copy of
    this page from the newest one (DiamondA70/_skills/app-qa/references/self-update.md). */
-const BUILD = "2026-11-23T19:56:00Z";
+const BUILD = "2026-11-29T22:42:26Z";
 const SELF = document.currentScript ? document.currentScript.textContent : "";
 
 /* The agendas: data/team-events.json next to this page, read fresh through the API (GitHub Pages
@@ -480,6 +489,8 @@ const GT = {
   by: ["Proposed by", "提议人："], edit: ["Edit", "修改"], del: ["Delete", "删除"], tapDel: ["Tap again to delete", "再点一下删除"],
   inBtn: ["I'm in", "我要上"], inOn: ["You're in", "已报名"], needMore: ["needs {n} more", "还缺 {n} 人"], full: ["full", "人齐了"],
   ref: ["▶ Reference", "▶ 参考视频"], seeWho: ["See who", "看看是谁"], hideWho: ["Hide", "收起"],
+  inWho: ["🙋 Signed up:", "🙋 已报名："], inNone: ["Nobody yet, be the first!", "还没人报名，来当第一个！"],
+  talkBtn: ["💬 Comment", "💬 留言"], talkHide: ["💬 Hide comments", "💬 收起留言"], cAdd: ["Add your idea…", "说说你的点子……"],
   selected: ["In the lineup", "已入选"], maybe: ["Maybe", "备选"], cut: ["Not this year", "这次不做"],
   nameFirst: ["Type your name first, then tap again.", "先写上你的名字，再点一次。"],
   redFull: ["You've used all 3 Must See hearts. Take one back first, or give this one a Love the Idea.", "3 颗「必看」用完了。先收回一颗，或者给这个节目点「喜欢这个点子」。"],
@@ -623,15 +634,15 @@ function galaCardHTML(s, c, me, d){
     + '<button type="button" class="gv red' + (on("red") ? ' on' : '') + '" data-act="gala-vote" data-k="red" data-sid="' + esc(s.id) + '"' + (lock ? ' disabled' : '') + ' aria-pressed="' + on("red") + '">❤️ ' + esc(gt("redName")) + ' · <b>' + c.red.length + '</b></button>'
     + '<button type="button" class="gv white' + (on("white") ? ' on' : '') + '" data-act="gala-vote" data-k="white" data-sid="' + esc(s.id) + '"' + (lock ? ' disabled' : '') + ' aria-pressed="' + on("white") + '">🤍 ' + esc(gt("whiteName")) + ' · <b>' + c.white.length + '</b></button>'
     + '<button type="button" class="gv join' + (on("join") ? ' on' : '') + '" data-act="gala-vote" data-k="join" data-sid="' + esc(s.id) + '"' + (cut ? ' disabled' : '') + ' aria-pressed="' + on("join") + '">🙋 ' + esc(gt(on("join") ? "inOn" : "inBtn")) + ' · <b>' + joined + (need ? '/' + need : '') + '</b></button>'
+    + galaTalkBtn(s, d)
     + (needTxt ? '<span class="gneed' + (joined >= need ? ' ok' : '') + '">' + esc(needTxt) + '</span>' : '')
     + '</div>';
-  const any = c.red.length + c.white.length + c.join.length;
-  if(any){
-    const openW = !!GALA.who[s.id];
-    h += '<button type="button" class="linkbtn gwhob" data-act="gala-who" data-sid="' + esc(s.id) + '">' + esc(gt(openW ? "hideWho" : "seeWho")) + '</button>';
-    if(openW) h += '<div class="gwho">' + [["❤️ " + gt("redName") + ":", c.red], ["🤍 " + gt("whiteName") + ":", c.white], ["🙋 " + gt("inBtn") + ":", c.join]].filter(function(x){ return x[1].length; })
-      .map(function(x){ return '<div>' + x[0] + ' ' + esc(x[1].join(", ")) + '</div>'; }).join("") + '</div>';
-  }
+  /* Who signed up, always on show (Johnny, 2026-11-29: people need to see who is in without a tap). */
+  h += '<div class="gin"><span class="l">' + esc(gt("inWho")) + '</span>' + (c.join.length
+    ? c.join.map(function(n){ return '<span class="p' + (gKey(n) === k ? ' me' : '') + '">' + esc(n) + '</span>'; }).join("")
+    : '<span class="none">' + esc(gt("inNone")) + '</span>') + '</div>';
+  const hearts = [["❤️ " + gt("redName") + ":", c.red], ["🤍 " + gt("whiteName") + ":", c.white]].filter(function(x){ return x[1].length; });
+  if(hearts.length) h += '<div class="ghearts">' + hearts.map(function(x){ return esc(x[0]) + ' ' + esc(x[1].join(", ")); }).join("<br>") + '</div>';
   h += galaTalkHTML(s, d);
   h += '<p class="gby">' + esc(gt("by")) + ' ' + esc(s.by || "") + (mine || admin()
     ? ' · <button type="button" class="linkbtn" data-act="gala-edit" data-sid="' + esc(s.id) + '">' + esc(gt("edit")) + '</button> · <button type="button" class="linkbtn" data-act="gala-del" data-sid="' + esc(s.id) + '">' + esc(gt("del")) + '</button>' : '') + '</p>';
@@ -652,11 +663,22 @@ function gAgo(iso){
   const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
   if(m < 1) return gt("justNow"); if(m < 60) return gt("mAgo", m); if(m < 1440) return gt("hAgo", Math.round(m / 60)); return gt("dAgo", Math.round(m / 1440));
 }
+/* The comment button sits with the hearts, same shape, so people see they can comment (Johnny,
+   2026-11-29: "别人可能不知道可以 comment，可以跟点赞一样做一个按钮"). */
+function galaTalkBtn(s, d){
+  const n = ((d.comments || {})[s.id] || []).length, open = !!GALA.talk[s.id];
+  return '<button type="button" class="gv talk' + (open ? ' on' : '') + '" data-act="gala-talk" data-sid="' + esc(s.id) + '" aria-expanded="' + open + '">'
+    + esc(open ? gt("talkHide") : gt("talkBtn")) + (open ? '' : ' · <b>' + n + '</b>') + '</button>';
+}
 function galaTalkHTML(s, d){
   const L = (d.comments || {})[s.id] || [], open = !!GALA.talk[s.id], k = gKey(gName());
-  let h = '<button type="button" class="linkbtn gtalkb" data-act="gala-talk" data-sid="' + esc(s.id) + '">' + esc(open ? gt("cHide") : (L.length ? gt("cOpen", L.length) : gt("cOpen0"))) + '</button>';
-  if(!open) return h;
-  h += '<div class="gtalk">' + (L.length ? L.map(function(c){
+  if(!open){
+    /* closed: a one-line peek at the newest comment, or an invitation to write the first one */
+    const last = L[L.length - 1];
+    return '<button type="button" class="glast" data-act="gala-talk" data-sid="' + esc(s.id) + '">'
+      + (last ? '💬 <b>' + esc(last.name) + '</b>: ' + esc(last.text.replace(/\s+/g, " ")) : '💬 ' + esc(gt("cAdd"))) + '</button>';
+  }
+  let h = '<div class="gtalk">' + (L.length ? L.map(function(c){
       const mine = (k && c.key === k) || admin();
       return '<div class="gc"><div class="gch"><b>' + esc(c.name) + '</b><span>' + esc(gAgo(c.at)) + '</span>'
         + (mine ? '<button type="button" class="linkbtn" data-act="gala-uncomment" data-sid="' + esc(s.id) + '" data-cid="' + esc(c.id) + '">' + esc(gt("cDel")) + '</button>' : '') + '</div>'
