@@ -393,7 +393,7 @@ h1,.sub,.sech,.run .rh{text-shadow:0 1px 12px rgba(0,0,0,.3)}
 /* The pre-commit hook in the pm-final clone rewrites this time on every commit that touches this
    file. The version check at the bottom reads it, and the script text, to tell an old copy of
    this page from the newest one (DiamondA70/_skills/app-qa/references/self-update.md). */
-const BUILD = "2026-11-29T22:44:07Z";
+const BUILD = "2026-11-29T23:01:23Z";
 const SELF = document.currentScript ? document.currentScript.textContent : "";
 
 /* The agendas: data/team-events.json next to this page, read fresh through the API (GitHub Pages
@@ -576,6 +576,15 @@ function gLeft(iso){
   const h = Math.floor(ms / 3600000); if(h >= 48) return gt("daysLeft", Math.floor(h / 24)); if(h >= 1) return gt("hoursLeft", h); return gt("soon");
 }
 function gSorted(d, t, mode){
+  /* Shows with an admin Order number stay on top, in that order, under every sort (Johnny,
+     2026-11-29: the three song remix parts go first). */
+  if(mode !== "lineup"){
+    const rest = gSortedRaw(d, t, mode), pin = rest.filter(function(s){ return s.order > 0 && s.status !== "cut"; }).sort(function(a, b){ return a.order - b.order; });
+    return pin.concat(rest.filter(function(s){ return pin.indexOf(s) < 0; }));
+  }
+  return gSortedRaw(d, t, mode);
+}
+function gSortedRaw(d, t, mode){
   const want = function(a, b){ return t[b.id].red.length - t[a.id].red.length || t[b.id].white.length - t[a.id].white.length || (a.n || 0) - (b.n || 0); };
   const L = (d.shows || []).slice();
   const cutLast = function(a, b){ return (a.status === "cut") - (b.status === "cut"); };
