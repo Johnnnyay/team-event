@@ -393,7 +393,7 @@ h1,.sub,.sech,.run .rh{text-shadow:0 1px 12px rgba(0,0,0,.3)}
 /* The pre-commit hook in the pm-final clone rewrites this time on every commit that touches this
    file. The version check at the bottom reads it, and the script text, to tell an old copy of
    this page from the newest one (DiamondA70/_skills/app-qa/references/self-update.md). */
-const BUILD = "2026-11-29T22:42:26Z";
+const BUILD = "2026-11-29T22:44:07Z";
 const SELF = document.currentScript ? document.currentScript.textContent : "";
 
 /* The agendas: data/team-events.json next to this page, read fresh through the API (GitHub Pages
@@ -483,7 +483,7 @@ const GT = {
   sortWant: ["Most wanted", "最想看"], sortNeed: ["Needs people", "缺人"], sortNew: ["Newest", "最新"], sortLineup: ["Lineup", "节目单"],
   propose: ["+ Propose a show", "+ 提一个节目"], editing: ["Edit the show", "修改节目"], newShow: ["A new show", "新节目"],
   fTitle: ["Name of the show", "节目名称"], fKind: ["Type", "类型"], fMode: ["Live or pre-recorded", "现场还是提前录"],
-  live: ["Live", "现场"], recorded: ["Pre-recorded", "提前录"], fMin: ["Minutes", "时长（分钟）"], fNeed: ["People needed", "需要几个人"],
+  live: ["Live", "现场"], recorded: ["Pre-recorded", "提前录"], fMin: ["Minutes", "时长（分钟）"], fNeed: ["People needed (optional)", "需要几个人（选填）"], needAny: ["No limit", "不限"],
   fLink: ["Reference link (YouTube, Instagram…)", "参考链接（YouTube、Instagram 等）"], fDesc: ["What happens, in a sentence or two", "一两句话说说内容"],
   post: ["Post it", "发布"], save: ["Save", "保存"], cancel: ["Cancel", "取消"],
   by: ["Proposed by", "提议人："], edit: ["Edit", "修改"], del: ["Delete", "删除"], tapDel: ["Tap again to delete", "再点一下删除"],
@@ -697,7 +697,7 @@ function galaFormHTML(s){
     + '<div class="g2"><label>' + esc(gt("fKind")) + '<select name="kind">' + Object.keys(GKIND).map(function(k){ return opt(k, GKIND[k][L], v.kind); }).join("") + '</select></label>'
     + '<label>' + esc(gt("fMode")) + '<select name="mode">' + opt("live", gt("live"), v.mode) + opt("recorded", gt("recorded"), v.mode) + '</select></label></div>'
     + '<div class="g2"><label>' + esc(gt("fMin")) + '<input name="minutes" type="number" min="1" max="60" inputmode="numeric" value="' + (v.minutes || "") + '"></label>'
-    + '<label>' + esc(gt("fNeed")) + '<input name="need" type="number" min="1" max="60" inputmode="numeric" value="' + (v.need || "") + '"></label></div>'
+    + '<label>' + esc(gt("fNeed")) + '<input name="need" type="number" min="1" max="60" inputmode="numeric" placeholder="' + esc(gt("needAny")) + '" value="' + (v.need || "") + '"></label></div>'
     + '<label>' + esc(gt("fLink")) + '<input name="link" type="url" maxlength="400" placeholder="https://" value="' + esc(v.link || "") + '"></label>'
     + '<label>' + esc(gt("fDesc")) + '<textarea name="desc" rows="3" maxlength="1200" placeholder="' + esc((L ? v.desc : v.descZh) || "") + '">' + esc((L ? v.descZh : v.desc) || "") + '</textarea></label>'
     + '<div class="gfbtns"><button type="button" class="big" data-act="gala-save"' + (s ? ' data-sid="' + esc(s.id) + '"' : '') + '>' + esc(gt(s ? "save" : "post")) + '</button>'
