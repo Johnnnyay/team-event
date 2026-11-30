@@ -105,7 +105,7 @@ nav.tabs a.on{background:var(--btn);color:var(--btn-ink)}
 /* the play as a swimlane: stages are columns, lanes are rows */
 .lanewrap{overflow-x:auto;margin:0 -16px;padding:0 16px 10px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
 .lane{display:grid;grid-auto-flow:column;grid-template-rows:auto auto auto auto auto auto;grid-template-columns:84px;grid-auto-columns:240px;gap:8px 10px;width:max-content}
-.lane .lh{position:sticky;left:-16px;z-index:2;background:var(--bg);font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding:10px 8px 0 0;width:84px}
+.lane .lh{position:sticky;left:0;z-index:2;background:var(--bg);font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding:10px 8px 0 0;width:84px}
 .lane > .c{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13.5px;color:var(--ink-2);text-decoration:none;scroll-snap-align:start;display:block;min-width:0}
 .lane > a.c:hover{border-color:var(--accent)}
 .lane > .c.hd{background:var(--btn);color:var(--btn-ink);border:0}
@@ -159,7 +159,7 @@ details.dropped > summary{cursor:pointer;color:var(--muted);font-weight:600;font
 <div class="toast" id="toast"></div>
 <script src="admin-session.js"></script>
 <script>
-const BUILD = "2026-11-30T13:37:51Z";
+const BUILD = "2026-11-30T13:39:20Z";
 const SELF = document.currentScript ? document.currentScript.textContent : "";
 const EVENT = (/[?&]e=([0-9a-z-]+)/.exec(location.search) || [])[1] || "2026-12-31-gala";
 const API = "https://health-intake-api.vercel.app/api/save-functions?doc=gala&event=" + EVENT + "&part=script";
