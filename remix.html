@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Song Remix Script</title>
+<meta property="og:title" content="Song remix with a story: script and music list">
+<meta property="og:description" content="The play stage by stage, the music list and the cast for our Year End Gala show. Everyone can edit.">
+<meta property="og:image" content="https://team.unityhyventures.com/images/preview.png">
+<link rel="icon" href="images/icon.png">
+<link rel="apple-touch-icon" href="images/icon.png">
+<meta name="theme-color" content="#1B2A44">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Song remix script (team.unityhyventures.com/remix.html). Johnny, 2026-11-29, after the remix
+   planning call: a separate page for the show, reached from the gala board, where whoever opens it
+   can edit the play stage by stage, the music list and the cast, and comment, so his bot can read
+   it. Stored with the gala board (lib/gala.js in health-intake-api, &part=script). Every edit is one
+   field; if someone saved that field first, the page shows their text and keeps yours to merge.
+   Every change is listed at the bottom and can be put back. Same look as the event page. */
+:root{
+  --bg:#F4F5F6; --card:#FFFFFF; --card-2:#F7F8F9; --line:rgba(19,21,23,.09); --line-2:rgba(19,21,23,.16);
+  --ink:#131517; --ink-2:#3B3F44; --muted:#737980; --chip:#EBEDEF; --accent:#B08445; --accent-ink:#8A6230;
+  --btn:#131517; --btn-ink:#FFFFFF; --glow:rgba(176,132,69,.14); --red:#B4372C; --red-bg:#FBEAE7; --amber:#8A5F10; --amber-bg:#FBF1DC;
+  --shadow:0 1px 2px rgba(0,0,0,.04), 0 8px 24px -12px rgba(0,0,0,.16);
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#131517; --card:#1C1E21; --card-2:#222428; --line:rgba(255,255,255,.08); --line-2:rgba(255,255,255,.15);
+  --ink:#F2F3F4; --ink-2:#C9CBCE; --muted:#8E9297; --chip:#2A2D31; --accent:#E2B36A; --accent-ink:#E2B36A;
+  --btn:#F2F3F4; --btn-ink:#131517; --glow:rgba(226,179,106,.12); --red:#F08A80; --red-bg:#2B1815; --amber:#E2B36A; --amber-bg:#2A2213;
+}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+a{color:var(--accent-ink)}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:780px;margin:0 auto;padding:18px 16px 60px}
+.back{display:inline-block;font-size:14px;color:var(--muted);text-decoration:none;margin-bottom:14px}
+.back:hover{color:var(--ink)}
+h1{font-size:28px;line-height:1.2;margin:0 0 6px;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:0 0 16px}
+nav.tabs{position:sticky;top:0;z-index:5;display:flex;gap:6px;flex-wrap:wrap;padding:10px 0;background:var(--bg);border-bottom:1px solid var(--line);margin-bottom:18px}
+nav.tabs a{font-size:14px;font-weight:600;text-decoration:none;color:var(--ink-2);background:var(--chip);border-radius:999px;padding:6px 13px}
+nav.tabs a:hover{background:var(--line-2)}
+.me{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:18px;box-shadow:var(--shadow)}
+.me input{font:inherit;padding:8px 12px;border:1px solid var(--line-2);border-radius:10px;background:var(--card-2);color:var(--ink);min-width:0;flex:1 1 160px}
+.me.need{outline:2px solid var(--accent)}
+.btn{background:var(--btn);color:var(--btn-ink);border:0;border-radius:999px;padding:8px 16px;font-weight:600}
+.btn.ghost{background:var(--chip);color:var(--ink)}
+.linkbtn{background:none;border:0;padding:0;color:var(--accent-ink);font-weight:600;text-decoration:underline;text-underline-offset:2px}
+section{margin-bottom:34px;scroll-margin-top:60px}
+h2{font-size:20px;margin:0 0 4px}
+.secsub{color:var(--muted);font-size:14px;margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 16px 12px;margin-bottom:14px;box-shadow:var(--shadow)}
+.card.dim{opacity:.62}
+.ctop{display:flex;align-items:flex-start;gap:10px}
+.ctop .fld.title{flex:1;min-width:0}
+.ctrl{display:flex;gap:4px;flex-shrink:0}
+.ctrl button{background:var(--chip);border:0;border-radius:8px;padding:3px 8px;font-size:13px}
+.fld{position:relative;margin:0 0 10px}
+.fld .lab{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.fld .val{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink-2)}
+.fld .val.empty{color:var(--muted);font-style:italic}
+.fld.title .val{font-size:19px;font-weight:700;color:var(--ink);line-height:1.3}
+.fld.title .val.empty{font-size:15px;font-weight:500}
+.fld.lines .val{border-left:3px solid var(--accent);padding-left:10px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px}
+.pen{background:none;border:0;padding:2px 6px;border-radius:6px;color:var(--accent-ink);font-size:13px;font-weight:600;text-transform:none;letter-spacing:0}
+.pen:hover{background:var(--glow)}
+.who{font-size:11.5px;color:var(--muted);font-weight:500;text-transform:none;letter-spacing:0}
+.ed textarea{width:100%;font:inherit;color:var(--ink);background:var(--card-2);border:1.5px solid var(--accent);border-radius:10px;padding:9px 11px;resize:vertical;min-height:44px}
+.ed .row{display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap}
+.ed .msg{font-size:13px;color:var(--amber);background:var(--amber-bg);border-radius:8px;padding:8px 10px;margin-bottom:6px;white-space:pre-wrap}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
+@media (max-width:560px){ .grid{grid-template-columns:1fr} h1{font-size:24px} }
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:-2px 0 10px}
+.chip{font-size:12px;font-weight:600;background:var(--chip);color:var(--ink-2);border-radius:999px;padding:2px 9px}
+.chip.Confirmed{background:var(--glow);color:var(--accent-ink)}
+.chip.Dropped{background:var(--red-bg);color:var(--red)}
+.chip.Maybe{background:var(--amber-bg);color:var(--amber)}
+.talk{border-top:1px solid var(--line);margin-top:6px;padding-top:8px}
+.talkbtn{background:var(--chip);border:0;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600}
+.cm{font-size:14px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.cm b{font-weight:600}
+.cm .t{color:var(--muted);font-size:12px;margin-left:6px}
+.cm .x{background:none;border:0;color:var(--muted);font-size:12px;text-decoration:underline;padding:0 0 0 6px}
+.cmform{display:flex;gap:8px;margin-top:8px}
+.cmform textarea{flex:1;font:inherit;font-size:14px;color:var(--ink);background:var(--card-2);border:1px solid var(--line-2);border-radius:10px;padding:7px 10px;resize:vertical;min-height:38px}
+.add{width:100%;background:none;border:1.5px dashed var(--line-2);border-radius:14px;padding:12px;color:var(--ink-2);font-weight:600}
+.add:hover{border-color:var(--accent);color:var(--accent-ink)}
+h3.drop{font-size:14px;color:var(--muted);margin:22px 0 10px;font-weight:600}
+.log{font-size:14px;padding:9px 0;border-bottom:1px solid var(--line)}
+.log .t{color:var(--muted);font-size:12px}
+.log details{margin-top:4px}
+.log summary{cursor:pointer;color:var(--accent-ink);font-size:13px;font-weight:600}
+.log pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 Inter,sans-serif;background:var(--card-2);border-radius:8px;padding:8px 10px;margin:6px 0;color:var(--ink-2)}
+.empty{color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--btn);color:var(--btn-ink);padding:10px 16px;border-radius:12px;font-size:14px;box-shadow:var(--shadow);z-index:50;max-width:92vw;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+footer{color:var(--muted);font-size:12px;margin-top:30px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.ver.old{color:var(--amber)}
+#upd{position:fixed;left:16px;right:16px;bottom:16px;z-index:60;background:var(--card);border:1px solid var(--line-2);border-radius:14px;padding:12px 14px;box-shadow:var(--shadow);display:flex;gap:10px;align-items:center;justify-content:space-between}
+</style>
+<body>
+<div class="wrap">
+  <a class="back" id="back" href="./#2026-12-31-gala">← Back to the show board</a>
+  <h1>🎤 Song remix with a story</h1>
+  <p class="sub">Year End Gala · the script, the music list and the cast. Everyone on the team can edit this page.</p>
+  <nav class="tabs"><a href="#how">How it works</a><a href="#play">The play</a><a href="#music">Music list</a><a href="#cast">Cast</a><a href="#changes">Recent changes</a></nav>
+  <div id="me" class="me"></div>
+  <div id="main"><p class="empty">Loading the script…</p></div>
+  <footer><span class="ver"></span><button type="button" class="linkbtn" id="adm" style="color:var(--muted)">···</button></footer>
+</div>
+<div id="upd" hidden><span id="updt"></span><button type="button" class="btn" id="updgo">Reload</button></div>
+<div class="toast" id="toast"></div>
+<script src="admin-session.js"></script>
+<script>
+const BUILD = "2026-11-30T04:21:46Z";
+const SELF = document.currentScript ? document.currentScript.textContent : "";
+const EVENT = (/[?&]e=([0-9a-z-]+)/.exec(location.search) || [])[1] || "2026-12-31-gala";
+const API = "https://health-intake-api.vercel.app/api/save-functions?doc=gala&event=" + EVENT + "&part=script";
+document.getElementById("back").href = "./#" + EVENT;
+
+const FIELDS = {
+  info:  [["title", "Title"], ["text", ""]],
+  stage: [["title", "Stage"], ["length", "Length"], ["scene", "On stage: what the actors do"], ["lines", "In the video: lines and voices"],
+          ["screen", "On the big screen"], ["song", "Song"], ["cast", "Who's on stage"], ["notes", "Notes and ideas"]],
+  song:  [["title", "Song"], ["artist", "Artist"], ["stage", "Stage"], ["part", "What we use"], ["status", "Status"],
+          ["singers", "Singers (add your name)"], ["dancers", "Dancers"], ["notes", "Notes"]],
+  cast:  [["role", "Role"], ["who", "Played by (add your name)"], ["notes", "Notes"]]
+};
+let DATA = null, ERR = "", ED = null, OPEN = {}, BUSY = false, STOP = false;
+const $ = function(id){ return document.getElementById(id); };
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+function name(){ try { return localStorage.getItem("gala-name") || ""; } catch(e){ return ""; } }
+function setName(v){ try { localStorage.setItem("gala-name", v); } catch(e){} }
+function key(n){ return String(n || "").toLowerCase().replace(/\s+/g, " ").trim(); }
+function admin(){ return !!(window.AdminSession && AdminSession.has()); }
+function toast(t){ const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(function(){ el.classList.remove("on"); }, 3200); }
+function ago(iso){
+  const m = Math.round((Date.now() - Date.parse(iso)) / 60000);
+  if(m < 1) return "just now"; if(m < 60) return m + " min ago"; const h = Math.round(m / 60); if(h < 24) return h + " h ago";
+  return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+function rowsOf(t){ return Object.values((DATA && DATA.rows) || {}).filter(function(r){ return r.t === t; }).sort(function(a, b){ return a.n - b.n; }); }
+function rowName(r){ if(!r) return "a removed part"; const f = r.f || {}; return f.title || f.role || ({ stage: "a stage", song: "a song", cast: "a role", info: "the intro" })[r.t]; }
+function label(t, f){ const x = (FIELDS[t] || []).find(function(p){ return p[0] === f; }); return x ? (x[1] || "Text") : f; }
+
+/* ---------- load and save ---------- */
+function load(quiet){
+  fetch(API + "&t=" + Date.now(), { cache: "no-store" })
+    .then(function(r){ return r.json().then(function(j){ if(!r.ok) throw new Error(j.error || r.status); return j; }); })
+    .then(function(d){ DATA = d; ERR = ""; paint(); })
+    .catch(function(){ if(!DATA){ ERR = "load"; paint(); } else if(!quiet) toast("Couldn't refresh. Check your connection."); });
+}
+function post(op){
+  const n = name();
+  if(!n){ askName(); return Promise.reject(new Error("name")); }
+  op.name = n; BUSY = true;
+  const h = Object.assign({ "Content-Type": "application/json" }, window.AdminSession ? AdminSession.headers() : {});
+  return fetch(API, { method: "POST", headers: h, body: JSON.stringify(op) })
+    .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){
+      BUSY = false;
+      if(j && j.rows) DATA = j;
+      if(!r.ok){ const e = new Error(j.error || "Couldn't save. Check your connection and try again."); e.conflict = !!j.conflict; throw e; }
+      return j; }); }, function(){ BUSY = false; throw new Error("Couldn't save. Check your connection and try again."); });
+}
+function askName(){ paintMe(true); const i = $("nm"); if(i){ i.focus(); i.scrollIntoView({ block: "center", behavior: "smooth" }); } toast("Type your name first, so people know who changed what."); }
+
+/* ---------- painting ---------- */
+function paintMe(need){
+  const n = name();
+  $("me").className = "me" + (need && !n ? " need" : "");
+  $("me").innerHTML = n
+    ? '<span>Editing as <b>' + esc(n) + '</b> · <button type="button" class="linkbtn" data-act="rename">change</button></span>' + (admin() ? '<span class="who">Admin: you can reorder and remove parts</span>' : '')
+    : '<label for="nm">Your name, so people know who changed what</label><input id="nm" maxlength="40" autocomplete="name" placeholder="Your name"><button type="button" class="btn" data-act="name-ok">OK</button>';
+}
+function fieldHTML(r, f, lab, cls){
+  const v = (r.f || {})[f] || "", by = (r.by || {})[f];
+  const id = r.id + "." + f;
+  let h = '<div class="fld ' + (cls || f) + '" data-fid="' + esc(id) + '">';
+  if(ED && ED.rid === r.id && ED.f === f){
+    h += (lab ? '<div class="lab">' + esc(lab) + '</div>' : '') + '<div class="ed">' + (ED.msg ? '<div class="msg">' + esc(ED.msg) + '</div>' : '')
+      + '<textarea id="edt" rows="' + Math.min(14, Math.max(2, (ED.text.match(/\n/g) || []).length + 2)) + '">' + esc(ED.text) + '</textarea>'
+      + '<div class="row"><button type="button" class="btn" data-act="save">Save</button><button type="button" class="btn ghost" data-act="cancel">Cancel</button></div></div>';
+    return h + '</div>';
+  }
+  h += '<div class="lab">' + (lab ? esc(lab) : '') + '<button type="button" class="pen" data-act="edit" data-rid="' + r.id + '" data-f="' + f + '" aria-label="Edit ' + esc(lab || f) + '">✎</button>'
+    + (by && by.at > "2026-11-30T05:00:01" ?'<span class="who">' + esc(by.name) + ' · ' + esc(ago(by.at)) + '</span>' : '') + '</div>';
+  h += '<div class="val' + (v ? '' : ' empty') + '">' + (v ? esc(v) : 'Empty. Tap ✎ to add.') + '</div>';
+  return h + '</div>';
+}
+function ctrlHTML(r){
+  const mine = key(name()) && r.cby === key(name());
+  if(!admin() && !mine) return "";
+  return '<div class="ctrl">' + (admin() ? '<button type="button" data-act="move" data-dir="up" data-rid="' + r.id + '" aria-label="Move up">↑</button><button type="button" data-act="move" data-dir="down" data-rid="' + r.id + '" aria-label="Move down">↓</button>' : '')
+    + '<button type="button" data-act="del" data-rid="' + r.id + '">' + (DEL === r.id ? 'Tap again to remove' : 'Remove') + '</button></div>';
+}
+let DEL = "";
+function talkHTML(r){
+  const L = ((DATA.comments || {})[r.id]) || [], open = OPEN[r.id];
+  let h = '<div class="talk"><button type="button" class="talkbtn" data-act="talk" data-rid="' + r.id + '">💬 ' + (open ? 'Hide comments' : (L.length ? L.length + ' comment' + (L.length > 1 ? 's' : '') : 'Comment')) + '</button>';
+  if(!open && L.length){ const c = L[L.length - 1]; h += ' <span class="who"><b>' + esc(c.name) + ':</b> ' + esc(c.text.length > 70 ? c.text.slice(0, 70) + "…" : c.text) + '</span>'; }
+  if(open){
+    L.forEach(function(c){ h += '<div class="cm"><b>' + esc(c.name) + '</b><span class="t">' + esc(ago(c.at)) + '</span>'
+      + ((c.key === key(name()) || admin()) ? '<button type="button" class="x" data-act="uncomment" data-rid="' + r.id + '" data-cid="' + c.id + '">delete</button>' : '')
+      + '<div style="white-space:pre-wrap">' + esc(c.text) + '</div></div>'; });
+    if(!L.length) h += '<p class="empty" style="font-size:14px;margin:6px 0">No comments yet.</p>';
+    h += '<div class="cmform"><textarea id="cm-' + r.id + '" maxlength="800" placeholder="An idea, a better line, a song…"></textarea><button type="button" class="btn" data-act="comment" data-rid="' + r.id + '">Post</button></div>';
+  }
+  return h + '</div>';
+}
+function paint(){
+  paintMe(false);
+  const main = $("main");
+  if(!DATA){ main.innerHTML = ERR ? '<p class="empty">Couldn\'t load the script. <button type="button" class="linkbtn" data-act="retry">Try again</button></p>' : '<p class="empty">Loading the script…</p>'; return; }
+  const keep = captureDrafts();
+  let h = '<section id="how">';
+  rowsOf("info").forEach(function(r){ h += '<div class="card">' + fieldHTML(r, "title", "", "title") + fieldHTML(r, "text", "", "text") + '</div>'; });
+  h += '</section>';
+
+  h += '<section id="play"><h2>The play, stage by stage</h2><p class="secsub">Actors act between the songs; the lines and voices are in the video. Tap ✎ to change anything, or comment.</p>';
+  rowsOf("stage").forEach(function(r){
+    h += '<article class="card"><div class="ctop">' + fieldHTML(r, "title", "", "title") + ctrlHTML(r) + '</div>'
+      + fieldHTML(r, "length", "Length") + fieldHTML(r, "scene", label("stage", "scene")) + fieldHTML(r, "lines", label("stage", "lines"), "lines")
+      + fieldHTML(r, "screen", label("stage", "screen")) + '<div class="grid">' + fieldHTML(r, "song", "Song") + fieldHTML(r, "cast", label("stage", "cast")) + '</div>'
+      + fieldHTML(r, "notes", label("stage", "notes")) + talkHTML(r) + '</article>';
+  });
+  h += '<button type="button" class="add" data-act="add" data-t="stage">+ Add a stage</button></section>';
+
+  h += '<section id="music"><h2>Music list</h2><p class="secsub">In show order. Singers sing live over the instrumental; put your name on the songs you want.</p>';
+  const songs = rowsOf("song"), live = songs.filter(function(r){ return (r.f.status || "") !== "Dropped"; }), drop = songs.filter(function(r){ return (r.f.status || "") === "Dropped"; });
+  const songCard = function(r){
+    const st = r.f.status || "";
+    return '<article class="card' + (st === "Dropped" ? ' dim' : '') + '"><div class="ctop">' + fieldHTML(r, "title", "", "title") + ctrlHTML(r) + '</div>'
+      + '<div class="grid">' + fieldHTML(r, "artist", "Artist") + fieldHTML(r, "status", "Status (Confirmed, Proposed, Maybe, Dropped)") + fieldHTML(r, "stage", "Stage") + fieldHTML(r, "part", "What we use")
+      + fieldHTML(r, "singers", label("song", "singers")) + fieldHTML(r, "dancers", "Dancers") + '</div>' + fieldHTML(r, "notes", "Notes") + talkHTML(r) + '</article>';
+  };
+  live.forEach(function(r){ h += songCard(r); });
+  h += '<button type="button" class="add" data-act="add" data-t="song">+ Suggest a song</button>';
+  if(drop.length){ h += '<h3 class="drop">Dropped (kept here so we remember why)</h3>'; drop.forEach(function(r){ h += songCard(r); }); }
+  h += '</section>';
+
+  h += '<section id="cast"><h2>Cast</h2><p class="secsub">Want a role? Put your name next to it.</p>';
+  rowsOf("cast").forEach(function(r){
+    h += '<article class="card"><div class="ctop">' + fieldHTML(r, "role", "", "title") + ctrlHTML(r) + '</div><div class="grid">' + fieldHTML(r, "who", label("cast", "who")) + fieldHTML(r, "notes", "Notes") + '</div>' + talkHTML(r) + '</article>';
+  });
+  h += '<button type="button" class="add" data-act="add" data-t="cast">+ Add a role</button></section>';
+
+  h += '<section id="changes"><h2>Recent changes</h2><p class="secsub">Every edit, newest first. Put back any version with one tap.</p>';
+  const log = (DATA.log || []).slice().reverse().slice(0, 40);
+  if(!log.length) h += '<p class="empty">No changes yet. This is the first draft, from the planning call on Nov 29.</p>';
+  log.forEach(function(e, i){
+    const r = DATA.rows[e.rid];
+    if(!e.field){ h += '<div class="log"><b>' + esc(e.name) + '</b> ' + (e.val === "added" ? 'added ' + esc(rowName(r)) : 'removed a part') + ' · <span class="t">' + esc(ago(e.at)) + '</span></div>'; return; }
+    const isCur = r && (r.f[e.field] || "") === e.val;
+    h += '<div class="log"><b>' + esc(e.name) + '</b> changed <i>' + esc(label(r ? r.t : "", e.field)) + '</i> in ' + esc(rowName(r)) + ' · <span class="t">' + esc(ago(e.at)) + '</span>'
+      + '<details><summary>See the change</summary><div class="who">Before</div><pre>' + esc(e.old || "(empty)") + '</pre><div class="who">After</div><pre>' + esc(e.val || "(empty)") + '</pre>'
+      + (r ? '<button type="button" class="btn ghost" data-act="putback" data-i="' + i + '">Put back the "before" text</button>' : '') + (isCur ? '' : ' <span class="who">(changed again since)</span>') + '</details></div>';
+  });
+  h += '</section>';
+  main.innerHTML = h;
+  restoreDrafts(keep);
+  if(ED){ const t = $("edt"); if(t && document.activeElement !== t && ED.focus){ t.focus(); t.setSelectionRange(t.value.length, t.value.length); ED.focus = false; } }
+}
+/* a refresh never loses a half-written comment */
+function captureDrafts(){ const k = {}; document.querySelectorAll(".cmform textarea").forEach(function(t){ if(t.value) k[t.id] = t.value; }); const a = document.activeElement; return { k: k, focus: a && a.id }; }
+function restoreDrafts(s){ Object.keys(s.k).forEach(function(id){ const t = $(id); if(t) t.value = s.k[id]; }); if(s.focus && $(s.focus) && s.focus !== "edt") $(s.focus).focus(); }
+function typing(){ const a = document.activeElement; return ED || (a && /TEXTAREA|INPUT/.test(a.tagName) && a.value); }
+
+/* ---------- actions ---------- */
+document.addEventListener("input", function(ev){ if(ev.target.id === "edt" && ED) ED.text = ev.target.value; });
+document.addEventListener("keydown", function(ev){ if(ev.target.id === "nm" && ev.key === "Enter") document.querySelector('[data-act="name-ok"]').click(); });
+document.addEventListener("click", function(ev){
+  const b = ev.target.closest("[data-act]"); if(!b) return;
+  const act = b.dataset.act, rid = b.dataset.rid;
+  if(act !== "del") DEL = "";
+  if(act === "retry"){ ERR = ""; paint(); load(); return; }
+  if(act === "name-ok"){ const v = ($("nm").value || "").trim().replace(/\s+/g, " "); if(!v){ toast("Type your name first."); return; } setName(v.slice(0, 40)); paint(); return; }
+  if(act === "rename"){ setName(""); paint(); return; }
+  if(act === "edit"){
+    if(ED && ED.text !== ED.base && !confirm("Drop your unsaved edit?")) return;
+    const r = DATA.rows[rid]; const v = (r.f || {})[b.dataset.f] || "";
+    ED = { rid: rid, f: b.dataset.f, base: v, text: v, msg: "", focus: true }; paint(); return;
+  }
+  if(act === "cancel"){ ED = null; paint(); return; }
+  if(act === "save"){
+    if(!ED || BUSY) return;
+    const e = ED; b.disabled = true; b.textContent = "Saving…";
+    post({ op: "sedit", rid: e.rid, field: e.f, value: e.text, base: e.base })
+      .then(function(){ ED = null; paint(); toast("Saved. Thanks!"); })
+      .catch(function(err){
+        if(err.message === "name"){ b.disabled = false; b.textContent = "Save"; return; }
+        if(err.conflict && DATA.rows[e.rid]){
+          const theirs = DATA.rows[e.rid].f[e.f] || "", by = DATA.rows[e.rid].by[e.f];
+          ED = { rid: e.rid, f: e.f, base: theirs, text: e.text, focus: true,
+            msg: (by ? by.name : "Someone") + " saved this while you were typing. Their version is below; your text is still in the box. Merge what you want to keep, then Save.\n\n" + (theirs || "(empty)") };
+        } else if(!DATA.rows[e.rid]){ ED = null; toast("That part was removed while you were editing."); }
+        else { ED.msg = err.message; }
+        paint();
+      });
+    return;
+  }
+  if(act === "talk"){ OPEN[rid] = !OPEN[rid]; paint(); if(OPEN[rid]){ const t = $("cm-" + rid); if(t) t.focus(); } return; }
+  if(act === "comment"){
+    const t = $("cm-" + rid), v = (t.value || "").trim(); if(!v){ toast("Write something first."); return; }
+    b.disabled = true;
+    post({ op: "scomment", rid: rid, text: v }).then(function(){ t.value = ""; paint(); toast("Posted."); })
+      .catch(function(err){ b.disabled = false; if(err.message !== "name") toast(err.message); });
+    return;
+  }
+  if(act === "uncomment"){ post({ op: "suncomment", rid: rid, cid: b.dataset.cid }).then(paint).catch(function(err){ if(err.message !== "name") toast(err.message); }); return; }
+  if(act === "add"){
+    const t = b.dataset.t; b.disabled = true;
+    post({ op: "sadd", t: t }).then(function(j){
+      const first = FIELDS[t][0][0];
+      ED = { rid: j.id, f: first, base: "", text: "", msg: "", focus: true }; paint();
+      const el = document.querySelector('[data-fid="' + j.id + '.' + first + '"]'); if(el) el.scrollIntoView({ block: "center" });
+    }).catch(function(err){ b.disabled = false; if(err.message !== "name") toast(err.message); });
+    return;
+  }
+  if(act === "del"){
+    if(DEL !== rid){ DEL = rid; paint(); return; }
+    DEL = ""; post({ op: "sdel", rid: rid }).then(function(){ paint(); toast("Removed. It's listed in Recent changes."); }).catch(function(err){ paint(); if(err.message !== "name") toast(err.message); });
+    return;
+  }
+  if(act === "move"){ post({ op: "smove", rid: rid, dir: b.dataset.dir }).then(paint).catch(function(err){ if(err.message !== "name") toast(err.message); }); return; }
+  if(act === "putback"){
+    const e = (DATA.log || []).slice().reverse().slice(0, 40)[+b.dataset.i]; const r = e && DATA.rows[e.rid]; if(!r) return;
+    post({ op: "sedit", rid: e.rid, field: e.field, value: e.old || "", base: r.f[e.field] || "" }).then(function(){ paint(); toast("Put back."); })
+      .catch(function(err){ paint(); if(err.message !== "name") toast(err.message); });
+    return;
+  }
+});
+$("adm").onclick = function(){
+  if(admin()){ if(confirm("Sign out of admin on this device?")){ AdminSession.logout(); paint(); } return; }
+  AdminSession.login(function(){ paint(); toast("Signed in as admin."); });
+};
+window.addEventListener("beforeunload", function(ev){ if(ED && ED.text !== ED.base){ ev.preventDefault(); ev.returnValue = ""; } });
+
+paint(); load();
+setInterval(function(){ if(!document.hidden && !typing() && !BUSY) load(true); }, 20000);
+document.addEventListener("visibilitychange", function(){ if(!document.hidden && !typing()) load(true); });
+
+/* ---------- always the newest version (same check as the event page) ---------- */
+let stale = false, checkedAt = 0, triedAt = 0, staleKey = "";
+function paintVer(){
+  const when = function(t){ return new Date(t).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); };
+  const txt = "Version " + when(BUILD) + (stale ? " · a newer version is out, reloading" : checkedAt ? " · the newest (checked " + new Date(checkedAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) + ")" : "");
+  document.querySelectorAll(".ver").forEach(function(el){ el.textContent = txt; el.classList.toggle("old", stale); });
+}
+function freshen(){
+  if(!/^https?:$/.test(location.protocol) || document.hidden || Date.now() - triedAt < 8000) return;
+  triedAt = Date.now();
+  fetch(location.pathname + "?latest=" + Date.now(), { cache: "no-store" })
+    .then(function(r){ return r.ok ? r.text() : ""; })
+    .then(function(html){
+      const m = /const BUILD = "([^"]+)";/.exec(html);
+      if(!m || !SELF) return;
+      checkedAt = Date.now();
+      stale = m[1] >= BUILD && html.indexOf(SELF) < 0;
+      staleKey = m[1] + ":" + html.length;
+      paintVer(); reloadWhenSafe();
+    }).catch(function(){});
+}
+function reloadWhenSafe(){
+  if(!stale){ $("upd").hidden = true; return; }
+  let tried = ""; try{ tried = sessionStorage.getItem("remix-tried") || ""; }catch(e){}
+  if(tried !== staleKey && !typing() && !STOP){ reloadNow(); return; }
+  $("updt").textContent = ED ? "A newer version is out. It loads after you save or cancel." : "A newer version of this page is out.";
+  $("upd").hidden = false;
+}
+function reloadNow(){ try{ sessionStorage.setItem("remix-tried", staleKey); }catch(e){} location.replace(location.pathname + "?e=" + EVENT + "&v=" + Date.now() + location.hash); }
+$("updgo").onclick = function(){ if(ED && ED.text !== ED.base){ toast("Save or cancel your edit first."); return; } reloadNow(); };
+paintVer(); freshen();
+setInterval(freshen, 60000);
+setInterval(function(){ if(stale) reloadWhenSafe(); }, 3000);
+document.addEventListener("visibilitychange", function(){ if(!document.hidden) freshen(); });
+</script>
+</body>
+</html>

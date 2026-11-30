@@ -163,6 +163,11 @@ h1{font-size:32px;font-weight:700;letter-spacing:-.02em;margin:0;line-height:1.1
 .gbar{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:14.5px;margin:0 0 8px}
 .gbar .gleft{color:var(--accent)}
 .ghow{font-size:13.5px;color:var(--ink-2);margin:0 0 12px}
+.gscript{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink);background:var(--glow);border:1.5px solid var(--accent);border-radius:14px;padding:12px 14px;margin:0 0 14px}
+.gscript b{display:block;font-size:15px}
+.gscript span{display:block;font-size:13px;color:var(--ink-2)}
+.gscript i{font-style:normal;margin-left:auto;font-weight:700;color:var(--accent-ink);white-space:nowrap}
+.gscriptin{display:inline-block;margin-top:10px;font-size:14px;font-weight:600;color:var(--accent-ink)}
 .gme{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between;font-size:14.5px;margin:0 0 14px}
 .gme label{font-weight:600;width:100%}
 .gme .grow{display:flex;gap:8px;width:100%}
@@ -393,7 +398,7 @@ h1,.sub,.sech,.run .rh{text-shadow:0 1px 12px rgba(0,0,0,.3)}
 /* The pre-commit hook in the pm-final clone rewrites this time on every commit that touches this
    file. The version check at the bottom reads it, and the script text, to tell an old copy of
    this page from the newest one (DiamondA70/_skills/app-qa/references/self-update.md). */
-const BUILD = "2026-11-29T23:01:23Z";
+const BUILD = "2026-11-30T04:21:46Z";
 const SELF = document.currentScript ? document.currentScript.textContent : "";
 
 /* The agendas: data/team-events.json next to this page, read fresh through the API (GitHub Pages
@@ -502,6 +507,8 @@ const GT = {
   needTitle: ["Give the show a name.", "给节目起个名字。"],
   aStatus: ["Status", "状态"], aOpen: ["Open", "待定"], aOrder: ["Order", "顺序"], aLead: ["Lead", "负责人"], aMerge: ["Merge into", "合并到"], aNone: ["(don't merge)", "（不合并）"],
   voteHere: ["Propose a show and vote here", "在这里提节目、投票"],
+  scriptT: ["Song remix: the script and music list", "歌曲串烧：剧本和歌单"], scriptS: ["The play stage by stage, the songs and the cast. Everyone can edit.", "分段剧情、歌单和角色，大家都可以改。"],
+  scriptGo: ["Open →", "打开 →"], scriptIn: ["Open the script and music list", "打开剧本和歌单"],
   comments: ["Comments", "留言"], cOpen: ["💬 {n} comments · ideas welcome", "💬 {n} 条留言 · 欢迎出点子"], cOpen0: ["💬 Comment · ideas welcome", "💬 留言 · 欢迎出点子"], cHide: ["Hide comments", "收起留言"],
   cPh: ["A better song, a joke, a twist…", "更合适的歌、一个梗、一个新点子……"], cPost: ["Post", "发送"], cNone: ["No comments yet. Start the brainstorm!", "还没有留言，来开个头吧！"],
   cEmpty: ["Write something first.", "先写点什么。"], cDel: ["delete", "删除"], cTapDel: ["Tap again", "再点一下"],
@@ -612,6 +619,10 @@ function galaHTML(e){
     ? '<b>' + esc(gt("closes")) + '</b> ' + esc(gWhen(d.deadline)) + ' · <span class="gleft">' + esc(gLeft(d.deadline)) + '</span>'
     : esc(gt("closedMsg"))) + '</div>';
   h += '<p class="ghow">' + esc(gt("how")) + '</p>';
+  /* The song remix has its own page: the play by stages, the music list and the cast, editable by
+     everyone (Johnny, 2026-11-29). */
+  if((d.shows || []).some(function(s){ return s.id === "ssongremix"; }))
+    h += '<a class="gscript" href="remix.html?e=' + encodeURIComponent(e.id) + '"><span style="font-size:26px;display:inline">🎬</span><span style="display:block"><b>' + esc(gt("scriptT")) + '</b><span>' + esc(gt("scriptS")) + '</span></span><i>' + esc(gt("scriptGo")) + '</i></a>';
   h += '<div class="gme">' + (nm
     ? '<span>' + esc(gt("you")) + ' <b>' + esc(nm) + '</b> · <button type="button" class="linkbtn" data-act="gala-name-change">' + esc(gt("change")) + '</button></span>'
       + (open ? '<span class="gleft2">' + esc(gt("redLeft", Math.max(0, d.redMax - (me.red || []).length))) + ' · ' + esc(gt("whiteU")) + '</span>' : '')
@@ -637,6 +648,7 @@ function galaCardHTML(s, c, me, d){
   let h = '<article class="gcard' + (cut ? ' gcut' : '') + '">';
   h += '<div class="gtop"><h3>' + esc(gTitle(s)) + '</h3>' + badge + '</div><div class="gchips">' + chips + '</div>';
   if(gDesc(s)) h += '<p class="gdesc">' + esc(gDesc(s)).replace(/\n/g, "<br>") + '</p>';
+  if(s.id === "ssongremix" || (s.order > 0 && /Song remix/i.test(s.title || ""))) h += '<a class="gscriptin" href="remix.html?e=' + encodeURIComponent(GALA.id) + '">🎬 ' + esc(gt("scriptIn")) + '</a>';
   if(s.link && /^https?:\/\//.test(s.link)) h += '<p class="gref"><a href="' + esc(s.link) + '" target="_blank" rel="noopener">' + esc(gt("ref")) + '</a></p>';
   if(s.lead) h += '<p class="gby">' + esc(gt("aLead")) + ': <b>' + esc(s.lead) + '</b></p>';
   h += '<div class="gbtns">'
