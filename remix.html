@@ -100,6 +100,10 @@ h3.drop{font-size:14px;color:var(--muted);margin:22px 0 10px;font-weight:600}
 .toast.on{opacity:1}
 footer{color:var(--muted);font-size:12px;margin-top:30px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .ver.old{color:var(--amber)}
+#upd[hidden]{display:none}
+.fld .lab.bare{position:absolute;right:0;top:0;margin:0}
+.fld.bare .val{padding-right:34px}
+.lab.bare .who{display:none}
 #upd{position:fixed;left:16px;right:16px;bottom:16px;z-index:60;background:var(--card);border:1px solid var(--line-2);border-radius:14px;padding:12px 14px;box-shadow:var(--shadow);display:flex;gap:10px;align-items:center;justify-content:space-between}
 </style>
 <body>
@@ -116,7 +120,7 @@ footer{color:var(--muted);font-size:12px;margin-top:30px;display:flex;justify-co
 <div class="toast" id="toast"></div>
 <script src="admin-session.js"></script>
 <script>
-const BUILD = "2026-11-30T04:27:58Z";
+const BUILD = "2026-11-30T04:33:26Z";
 const SELF = document.currentScript ? document.currentScript.textContent : "";
 const EVENT = (/[?&]e=([0-9a-z-]+)/.exec(location.search) || [])[1] || "2026-12-31-gala";
 const API = "https://health-intake-api.vercel.app/api/save-functions?doc=gala&event=" + EVENT + "&part=script";
@@ -179,14 +183,14 @@ function paintMe(need){
 function fieldHTML(r, f, lab, cls){
   const v = (r.f || {})[f] || "", by = (r.by || {})[f];
   const id = r.id + "." + f;
-  let h = '<div class="fld ' + (cls || f) + '" data-fid="' + esc(id) + '">';
+  let h = '<div class="fld ' + (cls || f) + (lab ? '' : ' bare') + '" data-fid="' + esc(id) + '">';
   if(ED && ED.rid === r.id && ED.f === f){
     h += (lab ? '<div class="lab">' + esc(lab) + '</div>' : '') + '<div class="ed">' + (ED.msg ? '<div class="msg">' + esc(ED.msg) + '</div>' : '')
       + '<textarea id="edt" rows="' + Math.min(14, Math.max(2, (ED.text.match(/\n/g) || []).length + 2)) + '">' + esc(ED.text) + '</textarea>'
       + '<div class="row"><button type="button" class="btn" data-act="save">Save</button><button type="button" class="btn ghost" data-act="cancel">Cancel</button></div></div>';
     return h + '</div>';
   }
-  h += '<div class="lab">' + (lab ? esc(lab) : '') + '<button type="button" class="pen" data-act="edit" data-rid="' + r.id + '" data-f="' + f + '" aria-label="Edit ' + esc(lab || f) + '">✎</button>'
+  h += '<div class="lab' + (lab ? '' : ' bare') + '">' + (lab ? esc(lab) : '') + '<button type="button" class="pen" data-act="edit" data-rid="' + r.id + '" data-f="' + f + '" aria-label="Edit ' + esc(lab || f) + '">✎</button>'
     + (by && by.at !== "2026-11-30T05:00:00.000Z" ? '<span class="who">' + esc(by.name) + ' · ' + esc(ago(by.at)) + '</span>' : '') + '</div>';
   h += '<div class="val' + (v ? '' : ' empty') + '">' + (v ? esc(v) : 'Empty. Tap ✎ to add.') + '</div>';
   return h + '</div>';
