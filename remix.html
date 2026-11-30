@@ -108,6 +108,7 @@ nav.tabs a.on{background:var(--btn);color:var(--btn-ink)}
 .vr .mid .a{color:var(--muted);font-size:13.5px}
 .vr .mid .w{font-size:12.5px;color:var(--muted);margin-top:1px}
 .vr .mid .w .cur{color:var(--accent-ink);font-weight:700}
+.vr .mid .note{font-size:13px;color:var(--ink-2);margin-top:3px;line-height:1.45}
 .vr .mid .names{font-size:12.5px;color:var(--ink-2);margin-top:2px}
 .vr .go{flex-shrink:0;text-decoration:none;font-weight:600;font-size:13.5px;background:var(--chip);color:var(--ink);border-radius:999px;padding:6px 12px;white-space:nowrap}
 .vote{flex-shrink:0;border:1.5px solid var(--line-2);background:none;border-radius:999px;padding:5px 11px;font-weight:700;font-size:13.5px;white-space:nowrap}
@@ -133,7 +134,7 @@ nav.tabs a.on{background:var(--btn);color:var(--btn-ink)}
 <div id="upd" hidden><span id="updt"></span><button type="button" class="btn" id="updgo">Reload</button></div>
 <div class="toast" id="toast"></div>
 <script>
-const BUILD = "2026-11-30T19:43:05Z";
+const BUILD = "2026-11-30T19:52:57Z";
 const SELF = document.currentScript ? document.currentScript.textContent : "";
 const EVENT = (/[?&]e=([0-9a-z-]+)/.exec(location.search) || [])[1] || "2026-12-31-gala";
 const API = "https://health-intake-api.vercel.app/api/save-functions?doc=gala&event=" + EVENT + "&part=script";
@@ -279,6 +280,7 @@ function voteRow(r, go){
   const f = r.f || {}, votes = r.votes || {}, names = Object.keys(votes).map(function(k){ return votes[k]; }), me = !!votes[key(name())];
   return '<div class="vr"><div class="mid"><b>' + esc(f.title || "Untitled") + '</b>' + (f.artist ? ' <span class="a">' + esc(f.artist) + '</span>' : '')
     + (f.by ? '<div class="w">' + (/^Current pick/.test(f.by) ? '<span class="cur">' + esc(f.by) + '</span>' : 'Suggested by ' + esc(f.by)) + '</div>' : '')
+    + (f.note ? '<div class="note">' + esc(f.note) + '</div>' : '')
     + (names.length ? '<div class="names">👍 ' + esc(names.join(", ")) + '</div>' : '') + '</div>'
     + go + '<button type="button" class="vote' + (me ? ' on' : '') + '" data-act="vote" data-rid="' + r.id + '">' + (me ? '✓ Voted' : '👍 Vote') + (names.length ? ' · ' + names.length : '') + '</button>'
     + '<button type="button" class="rm" data-act="del" data-rid="' + r.id + '">' + (DEL === r.id ? 'tap again' : 'remove') + '</button></div>';
