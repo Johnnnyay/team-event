@@ -4,8 +4,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Song Remix Script</title>
-<meta property="og:title" content="Song remix with a story: script and music list">
-<meta property="og:description" content="The play stage by stage, the music list and the cast for our Year End Gala show. Everyone can edit.">
+<meta property="og:title" content="Song remix with a story: the run of show">
+<meta property="og:description" content="Our Year End Gala show, stage by stage. Everyone can edit.">
 <meta property="og:image" content="https://team.unityhyventures.com/images/preview.png">
 <link rel="icon" href="images/icon.png">
 <link rel="apple-touch-icon" href="images/icon.png">
@@ -14,181 +14,125 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <style>
-/* Song remix script (team.unityhyventures.com/remix.html). Johnny, 2026-11-29, after the remix
-   planning call: a separate page for the show, reached from the gala board, where whoever opens it
-   can edit the play stage by stage, the music list and the cast, and comment, so his bot can read
-   it. Stored with the gala board (lib/gala.js in health-intake-api, &part=script). Every edit is one
-   field; if someone saved that field first, the page shows their text and keeps yours to merge.
-   Every change is listed at the bottom and can be put back. Same look as the event page. */
+/* Song remix run of show (team.unityhyventures.com/remix.html), linked from the gala board.
+   Johnny, 2026-11-30: tabs, a swimlane and separate music and cast tables were too many moving
+   pieces, "make it simple to understand and navigate". So: one page read top to bottom. How it
+   works, the show as a numbered list (tap a stage to open it in place: what happens, lines, screen,
+   song, singers, dancers, who), then Cast and Song ideas as plain text. Anyone with a name edits
+   anything; every change is listed at the bottom and can be undone. Data: gala JSON doc.script via
+   save-functions?doc=gala&part=script (lib/gala.js). */
 :root{
   --bg:#F4F5F6; --card:#FFFFFF; --card-2:#F7F8F9; --line:rgba(19,21,23,.09); --line-2:rgba(19,21,23,.16);
   --ink:#131517; --ink-2:#3B3F44; --muted:#737980; --chip:#EBEDEF; --accent:#B08445; --accent-ink:#8A6230;
-  --btn:#131517; --btn-ink:#FFFFFF; --glow:rgba(176,132,69,.14); --red:#B4372C; --red-bg:#FBEAE7; --amber:#8A5F10; --amber-bg:#FBF1DC;
+  --btn:#131517; --btn-ink:#FFFFFF; --glow:rgba(176,132,69,.14); --amber:#8A5F10; --amber-bg:#FBF1DC;
   --shadow:0 1px 2px rgba(0,0,0,.04), 0 8px 24px -12px rgba(0,0,0,.16);
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
   --bg:#131517; --card:#1C1E21; --card-2:#222428; --line:rgba(255,255,255,.08); --line-2:rgba(255,255,255,.15);
   --ink:#F2F3F4; --ink-2:#C9CBCE; --muted:#8E9297; --chip:#2A2D31; --accent:#E2B36A; --accent-ink:#E2B36A;
-  --btn:#F2F3F4; --btn-ink:#131517; --glow:rgba(226,179,106,.12); --red:#F08A80; --red-bg:#2B1815; --amber:#E2B36A; --amber-bg:#2A2213;
+  --btn:#F2F3F4; --btn-ink:#131517; --glow:rgba(226,179,106,.12); --amber:#E2B36A; --amber-bg:#2A2213;
 }}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 a{color:var(--accent-ink)}
 button{font:inherit;color:inherit;cursor:pointer}
-.wrap{max-width:780px;margin:0 auto;padding:18px 16px 60px}
-.back{display:inline-block;font-size:14px;color:var(--muted);text-decoration:none;margin-bottom:14px}
-.back:hover{color:var(--ink)}
-h1{font-size:28px;line-height:1.2;margin:0 0 6px;letter-spacing:-.01em}
-.sub{color:var(--muted);margin:0 0 16px}
-nav.tabs{position:sticky;top:0;z-index:5;display:flex;gap:6px;flex-wrap:wrap;padding:10px 0;background:var(--bg);border-bottom:1px solid var(--line);margin-bottom:18px}
-nav.tabs a{font-size:14px;font-weight:600;text-decoration:none;color:var(--ink-2);background:var(--chip);border-radius:999px;padding:6px 13px}
-nav.tabs a:hover{background:var(--line-2)}
-.me{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:18px;box-shadow:var(--shadow)}
-.me input{font:inherit;padding:8px 12px;border:1px solid var(--line-2);border-radius:10px;background:var(--card-2);color:var(--ink);min-width:0;flex:1 1 160px}
-.me.need{outline:2px solid var(--accent)}
+.wrap{max-width:720px;margin:0 auto;padding:18px 16px 60px}
+.back{display:inline-block;font-size:14px;color:var(--muted);text-decoration:none;margin-bottom:12px}
+h1{font-size:26px;line-height:1.2;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 14px;font-size:14px}
+.me{font-size:14px;color:var(--ink-2);margin-bottom:18px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.me input{font:inherit;padding:7px 12px;border:1px solid var(--line-2);border-radius:10px;background:var(--card);color:var(--ink);flex:1 1 150px;min-width:0}
+.me.need{background:var(--amber-bg);border-radius:12px;padding:10px 12px}
 .btn{background:var(--btn);color:var(--btn-ink);border:0;border-radius:999px;padding:8px 16px;font-weight:600}
 .btn.ghost{background:var(--chip);color:var(--ink)}
 .linkbtn{background:none;border:0;padding:0;color:var(--accent-ink);font-weight:600;text-decoration:underline;text-underline-offset:2px}
-section{margin-bottom:34px;scroll-margin-top:60px}
-h2{font-size:20px;margin:0 0 4px}
-.secsub{color:var(--muted);font-size:14px;margin:0 0 14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 16px 12px;margin-bottom:14px;box-shadow:var(--shadow)}
-.card.dim{opacity:.62}
-.ctop{display:flex;align-items:flex-start;gap:10px}
-.ctop .fld.title{flex:1;min-width:0}
-.ctrl{display:flex;gap:4px;flex-shrink:0}
-.ctrl button{background:var(--chip);border:0;border-radius:8px;padding:3px 8px;font-size:13px}
-.fld{position:relative;margin:0 0 10px}
-.fld .lab{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+h2{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:26px 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:var(--shadow)}
+/* the show */
+.show{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+.st{border-top:1px solid var(--line)}
+.st:first-child{border-top:0}
+.st > button.sum{display:flex;width:100%;gap:12px;align-items:center;text-align:left;background:none;border:0;padding:13px 16px}
+.st > button.sum:hover{background:var(--card-2)}
+.st .n{flex:0 0 30px;height:30px;border-radius:50%;background:var(--chip);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px}
+.st.open .n{background:var(--accent);color:#1B1408}
+.st .mid{flex:1;min-width:0}
+.st .mid b{display:block;font-size:16px;line-height:1.3}
+.st .mid span{display:block;font-size:13.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st .chev{color:var(--muted);font-size:12px}
+.st .body{padding:2px 16px 14px 58px}
+@media (max-width:520px){ .st .body{padding-left:16px} }
+.fld{margin:0 0 12px}
+.fld .lab{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:1px}
 .fld .val{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink-2)}
 .fld .val.empty{color:var(--muted);font-style:italic}
-.fld.title .val{font-size:19px;font-weight:700;color:var(--ink);line-height:1.3}
-.fld.title .val.empty{font-size:15px;font-weight:500}
-.fld.lines .val{border-left:3px solid var(--accent);padding-left:10px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px}
-.pen{background:none;border:0;padding:2px 6px;border-radius:6px;color:var(--accent-ink);font-size:13px;font-weight:600;text-transform:none;letter-spacing:0}
+.fld.lines .val{border-left:3px solid var(--accent);padding-left:10px}
+.pen{background:none;border:0;padding:2px 6px;border-radius:6px;color:var(--accent-ink);font-size:13px}
 .pen:hover{background:var(--glow)}
-.who{font-size:11.5px;color:var(--muted);font-weight:500;text-transform:none;letter-spacing:0}
-.ed textarea{width:100%;font:inherit;color:var(--ink);background:var(--card-2);border:1.5px solid var(--accent);border-radius:10px;padding:9px 11px;resize:vertical;min-height:44px}
-.ed .row{display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap}
+.who{font-size:11.5px;color:var(--muted);font-weight:500}
+.ed textarea{width:100%;font:inherit;color:var(--ink);background:var(--card-2);border:1.5px solid var(--accent);border-radius:10px;padding:9px 11px;resize:vertical}
+.ed .row{display:flex;gap:8px;margin-top:6px}
 .ed .msg{font-size:13px;color:var(--amber);background:var(--amber-bg);border-radius:8px;padding:8px 10px;margin-bottom:6px;white-space:pre-wrap}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
-@media (max-width:560px){ .grid{grid-template-columns:1fr} h1{font-size:24px} }
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin:-2px 0 10px}
-.chip{font-size:12px;font-weight:600;background:var(--chip);color:var(--ink-2);border-radius:999px;padding:2px 9px}
-.chip.Confirmed{background:var(--glow);color:var(--accent-ink)}
-.chip.Dropped{background:var(--red-bg);color:var(--red)}
-.chip.Maybe{background:var(--amber-bg);color:var(--amber)}
-.talk{border-top:1px solid var(--line);margin-top:6px;padding-top:8px}
-.talkbtn{background:var(--chip);border:0;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600}
+.tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line);padding-top:10px;margin-top:4px}
+.tools button{background:var(--chip);border:0;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600}
+.tools .sp{flex:1}
 .cm{font-size:14px;padding:6px 0;border-bottom:1px dashed var(--line)}
-.cm b{font-weight:600}
 .cm .t{color:var(--muted);font-size:12px;margin-left:6px}
 .cm .x{background:none;border:0;color:var(--muted);font-size:12px;text-decoration:underline;padding:0 0 0 6px}
 .cmform{display:flex;gap:8px;margin-top:8px}
 .cmform textarea{flex:1;font:inherit;font-size:14px;color:var(--ink);background:var(--card-2);border:1px solid var(--line-2);border-radius:10px;padding:7px 10px;resize:vertical;min-height:38px}
-.add{width:100%;background:none;border:1.5px dashed var(--line-2);border-radius:14px;padding:12px;color:var(--ink-2);font-weight:600}
-.add:hover{border-color:var(--accent);color:var(--accent-ink)}
-h3.drop{font-size:14px;color:var(--muted);margin:22px 0 10px;font-weight:600}
-.log{font-size:14px;padding:9px 0;border-bottom:1px solid var(--line)}
+.add{width:100%;margin-top:10px;background:none;border:1.5px dashed var(--line-2);border-radius:14px;padding:11px;color:var(--ink-2);font-weight:600}
+details.changes{margin-top:30px}
+details.changes > summary{cursor:pointer;color:var(--muted);font-size:14px;font-weight:600}
+.log{font-size:14px;padding:8px 0;border-bottom:1px solid var(--line)}
 .log .t{color:var(--muted);font-size:12px}
-.log details{margin-top:4px}
-.log summary{cursor:pointer;color:var(--accent-ink);font-size:13px;font-weight:600}
 .log pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 Inter,sans-serif;background:var(--card-2);border-radius:8px;padding:8px 10px;margin:6px 0;color:var(--ink-2)}
+.log summary{cursor:pointer;color:var(--accent-ink);font-size:13px}
 .empty{color:var(--muted)}
-.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--btn);color:var(--btn-ink);padding:10px 16px;border-radius:12px;font-size:14px;box-shadow:var(--shadow);z-index:50;max-width:92vw;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--btn);color:var(--btn-ink);padding:10px 16px;border-radius:12px;font-size:14px;z-index:50;max-width:92vw;opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.on{opacity:1}
-footer{color:var(--muted);font-size:12px;margin-top:30px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+footer{color:var(--muted);font-size:12px;margin-top:30px}
 .ver.old{color:var(--amber)}
 #upd[hidden]{display:none}
-nav.tabs a.on{background:var(--btn);color:var(--btn-ink)}
-/* the play as a swimlane: stages are columns, lanes are rows */
-.lanewrap{overflow-x:auto;margin:0 -16px;padding:0 16px 10px;-webkit-overflow-scrolling:touch}
-.lane{display:grid;grid-auto-flow:column;grid-template-rows:auto auto auto auto auto auto;grid-template-columns:84px;grid-auto-columns:240px;gap:8px 10px;width:max-content}
-.lane .lh{position:sticky;left:0;z-index:2;background:var(--bg);box-shadow:-16px 0 0 var(--bg),10px 0 0 var(--bg),14px 0 10px -6px rgba(0,0,0,.35);font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding:10px 8px 0 0;width:84px}
-.lane > .c{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13.5px;color:var(--ink-2);text-decoration:none;display:block;min-width:0}
-.lane > a.c:hover{border-color:var(--accent)}
-.lane > .c.hd{background:var(--btn);color:var(--btn-ink);border:0}
-.lane > .c.hd small{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;opacity:.7}
-.lane > .c.hd b{display:block;font-size:15px;line-height:1.3}
-.lane > .c.hd span{font-size:12px;opacity:.75}
-.lane > .c.song{background:var(--glow);color:var(--accent-ink);font-weight:600}
-.lane > .c.foot{background:none;border:0;padding:0 2px;font-size:13px;color:var(--accent-ink);font-weight:600}
-.clip{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
-.clip4{-webkit-line-clamp:4}.clip3{-webkit-line-clamp:3}.clip2{-webkit-line-clamp:2}
-body.wide .wrap{max-width:1500px}
-@media (max-width:560px){ .lane{grid-template-columns:64px;grid-auto-columns:210px} .lane .lh{width:64px;font-size:10.5px} }
-.strip{display:flex;gap:6px;overflow-x:auto;padding:2px 0 12px;margin-bottom:6px}
-.strip a{flex-shrink:0;text-decoration:none;font-size:13px;font-weight:600;background:var(--chip);color:var(--ink-2);border-radius:999px;padding:5px 12px}
-.strip a.on{background:var(--accent);color:#1B1408}
-.pager{display:flex;justify-content:space-between;gap:10px;margin-top:4px}
-.pager a{text-decoration:none;font-weight:600;font-size:14px;background:var(--chip);color:var(--ink);border-radius:999px;padding:8px 14px;max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-/* compact rows for the music list and cast */
-.rows{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden;margin-bottom:14px}
-.rw{border-top:1px solid var(--line)}
-.rw:first-child{border-top:0}
-.rw > button.sum{display:flex;width:100%;text-align:left;background:none;border:0;padding:11px 14px;gap:10px;align-items:flex-start}
-.rw > button.sum:hover{background:var(--card-2)}
-.rw .no{flex:0 0 22px;color:var(--muted);font-weight:700;font-size:13px;padding-top:2px}
-.rw .mid{flex:1;min-width:0}
-.rw .mid b{font-weight:600}
-.rw .mid .a{color:var(--muted);font-size:13.5px}
-.rw .mid .w{font-size:13px;color:var(--ink-2);margin-top:2px}
-.rw .side{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;max-width:45%}
-.rw .chev{color:var(--muted);font-size:12px;padding-top:3px}
-.rw.dim{opacity:.6}
-.rw .body{padding:4px 14px 12px 46px;background:var(--card-2)}
-@media (max-width:560px){ .rw .body{padding-left:14px} .rw .side{max-width:40%} }
-details.dropped > summary{cursor:pointer;color:var(--muted);font-weight:600;font-size:14px;margin:4px 0 10px}
-.fld .lab.bare{position:absolute;right:0;top:0;margin:0}
-.fld.bare .val{padding-right:34px}
-.lab.bare .who{display:none}
 #upd{position:fixed;left:16px;right:16px;bottom:16px;z-index:60;background:var(--card);border:1px solid var(--line-2);border-radius:14px;padding:12px 14px;box-shadow:var(--shadow);display:flex;gap:10px;align-items:center;justify-content:space-between}
 </style>
 <body>
 <div class="wrap">
   <a class="back" id="back" href="./#2026-12-31-gala">← Back to the show board</a>
   <h1>🎤 Song remix with a story</h1>
-  <p class="sub">Year End Gala · the script, the music list and the cast. Everyone on the team can edit this page.</p>
-  <nav class="tabs" id="tabs"><a href="#play" data-v="play">🎭 The play</a><a href="#music" data-v="music">🎵 Music list</a><a href="#cast" data-v="cast">👥 Cast</a><a href="#how" data-v="how">How it works</a><a href="#changes" data-v="changes">Changes</a></nav>
+  <p class="sub">Year End Gala show · everyone can edit this page</p>
   <div id="me" class="me"></div>
-  <div id="main"><p class="empty">Loading the script…</p></div>
-  <footer><span class="ver"></span><button type="button" class="linkbtn" id="adm" style="color:var(--muted)">···</button></footer>
+  <div id="main"><p class="empty">Loading…</p></div>
+  <footer class="ver"></footer>
 </div>
 <div id="upd" hidden><span id="updt"></span><button type="button" class="btn" id="updgo">Reload</button></div>
 <div class="toast" id="toast"></div>
-<script src="admin-session.js"></script>
 <script>
-const BUILD = "2026-11-30T13:49:56Z";
+const BUILD = "2026-11-30T14:31:43Z";
 const SELF = document.currentScript ? document.currentScript.textContent : "";
 const EVENT = (/[?&]e=([0-9a-z-]+)/.exec(location.search) || [])[1] || "2026-12-31-gala";
 const API = "https://health-intake-api.vercel.app/api/save-functions?doc=gala&event=" + EVENT + "&part=script";
 document.getElementById("back").href = "./#" + EVENT;
 
-const FIELDS = {
-  info:  [["title", "Title"], ["text", ""]],
-  stage: [["title", "Stage"], ["length", "Length"], ["scene", "On stage: what the actors do"], ["lines", "In the video: lines and voices"],
-          ["screen", "On the big screen"], ["song", "Song"], ["cast", "Who's on stage"], ["notes", "Notes and ideas"]],
-  song:  [["title", "Song"], ["artist", "Artist"], ["stage", "Stage"], ["part", "What we use"], ["status", "Status"],
-          ["singers", "Singers (add your name)"], ["dancers", "Dancers"], ["notes", "Notes"]],
-  cast:  [["role", "Role"], ["who", "Played by (add your name)"], ["notes", "Notes"]]
-};
-let DATA = null, ERR = "", ED = null, OPEN = {}, BUSY = false, STOP = false;
+/* the fields of one stage, in reading order */
+const STAGE = [["scene", "What happens on stage"], ["lines", "Lines (in the video)"], ["screen", "On the big screen"],
+  ["song", "🎵 Song"], ["singers", "🎤 Singers (add your name)"], ["dancers", "💃 Dancers"], ["cast", "🎭 Who's on stage"], ["length", "Length"], ["notes", "Notes"]];
+const LABEL = { title: "Name", text: "Text" }; STAGE.forEach(function(p){ LABEL[p[0]] = p[1]; });
+let DATA = null, ERR = "", ED = null, OPEN = "", TALK = {}, BUSY = false, DEL = "";
 const $ = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 function name(){ try { return localStorage.getItem("gala-name") || ""; } catch(e){ return ""; } }
 function setName(v){ try { localStorage.setItem("gala-name", v); } catch(e){} }
 function key(n){ return String(n || "").toLowerCase().replace(/\s+/g, " ").trim(); }
-function admin(){ return !!(window.AdminSession && AdminSession.has()); }
 function toast(t){ const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(function(){ el.classList.remove("on"); }, 3200); }
 function ago(iso){
   const m = Math.round((Date.now() - Date.parse(iso)) / 60000);
   if(m < 1) return "just now"; if(m < 60) return m + " min ago"; const h = Math.round(m / 60); if(h < 24) return h + " h ago";
   return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
-function rowsOf(t){ return Object.values((DATA && DATA.rows) || {}).filter(function(r){ return r.t === t && !r.gone; }).sort(function(a, b){ return a.n - b.n; }); }
-function rowName(r){ if(!r) return "a removed part"; const f = r.f || {}; return f.title || f.role || ({ stage: "a stage", song: "a song", cast: "a role", info: "the intro" })[r.t]; }
-function label(t, f){ const x = (FIELDS[t] || []).find(function(p){ return p[0] === f; }); return x ? (x[1] || "Text") : f; }
+function rows(t){ return Object.values((DATA && DATA.rows) || {}).filter(function(r){ return r.t === t && !r.gone; }).sort(function(a, b){ return a.n - b.n; }); }
+function rowName(r){ if(!r) return "a removed part"; return (r.f || {}).title || (r.t === "stage" ? "a new stage" : "a part"); }
 
 /* ---------- load and save ---------- */
 function load(quiet){
@@ -201,8 +145,7 @@ function post(op){
   const n = name();
   if(!n){ askName(); return Promise.reject(new Error("name")); }
   op.name = n; BUSY = true;
-  const h = Object.assign({ "Content-Type": "application/json" }, window.AdminSession ? AdminSession.headers() : {});
-  return fetch(API, { method: "POST", headers: h, body: JSON.stringify(op) })
+  return fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(op) })
     .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){
       BUSY = false;
       if(j && j.rows) DATA = j;
@@ -216,175 +159,108 @@ function paintMe(need){
   const n = name();
   $("me").className = "me" + (need && !n ? " need" : "");
   $("me").innerHTML = n
-    ? '<span>Editing as <b>' + esc(n) + '</b> · <button type="button" class="linkbtn" data-act="rename">change</button></span>' + (admin() ? '<span class="who">Admin</span>' : '')
-    : '<label for="nm">Your name, so people know who changed what</label><input id="nm" maxlength="40" autocomplete="name" placeholder="Your name"><button type="button" class="btn" data-act="name-ok">OK</button>';
+    ? '<span>Editing as <b>' + esc(n) + '</b> · <button type="button" class="linkbtn" data-act="rename">change</button></span>'
+    : '<label for="nm">Your name:</label><input id="nm" maxlength="40" autocomplete="name" placeholder="so people know who changed what"><button type="button" class="btn" data-act="name-ok">OK</button>';
 }
-function fieldHTML(r, f, lab, cls){
+function field(r, f, lab, cls){
   const v = (r.f || {})[f] || "", by = (r.by || {})[f];
-  const id = r.id + "." + f;
-  let h = '<div class="fld ' + (cls || f) + (lab ? '' : ' bare') + '" data-fid="' + esc(id) + '">';
+  let h = '<div class="fld ' + (cls || "") + '">';
   if(ED && ED.rid === r.id && ED.f === f){
-    h += (lab ? '<div class="lab">' + esc(lab) + '</div>' : '') + '<div class="ed">' + (ED.msg ? '<div class="msg">' + esc(ED.msg) + '</div>' : '')
+    return h + (lab ? '<div class="lab">' + esc(lab) + '</div>' : '') + '<div class="ed">' + (ED.msg ? '<div class="msg">' + esc(ED.msg) + '</div>' : '')
       + '<textarea id="edt" rows="' + Math.min(14, Math.max(2, (ED.text.match(/\n/g) || []).length + 2)) + '">' + esc(ED.text) + '</textarea>'
-      + '<div class="row"><button type="button" class="btn" data-act="save">Save</button><button type="button" class="btn ghost" data-act="cancel">Cancel</button></div></div>';
-    return h + '</div>';
+      + '<div class="row"><button type="button" class="btn" data-act="save">Save</button><button type="button" class="btn ghost" data-act="cancel">Cancel</button></div></div></div>';
   }
-  h += '<div class="lab' + (lab ? '' : ' bare') + '">' + (lab ? esc(lab) : '') + '<button type="button" class="pen" data-act="edit" data-rid="' + r.id + '" data-f="' + f + '" aria-label="Edit ' + esc(lab || f) + '">✎</button>'
-    + (by && by.at !== "2026-11-30T05:00:00.000Z" ? '<span class="who">' + esc(by.name) + ' · ' + esc(ago(by.at)) + '</span>' : '') + '</div>';
-  h += '<div class="val' + (v ? '' : ' empty') + '">' + (v ? esc(v) : 'Empty. Tap ✎ to add.') + '</div>';
-  return h + '</div>';
+  h += '<div class="lab">' + esc(lab) + '<button type="button" class="pen" data-act="edit" data-rid="' + r.id + '" data-f="' + f + '" aria-label="Edit ' + esc(lab) + '">✎ edit</button>'
+    + (by && by.name ? '<span class="who">' + esc(by.name) + ', ' + esc(ago(by.at)) + '</span>' : '') + '</div>';
+  return h + '<div class="val' + (v ? '' : ' empty') + '">' + (v ? esc(v) : 'Empty') + '</div></div>';
 }
-function ctrlHTML(r){
-  /* Everyone can reorder and remove (Johnny, 2026-11-30). Removing is undone from Changes. */
-  return '<div class="ctrl"><button type="button" data-act="move" data-dir="up" data-rid="' + r.id + '" aria-label="Move earlier">↑</button><button type="button" data-act="move" data-dir="down" data-rid="' + r.id + '" aria-label="Move later">↓</button>'
-    + '<button type="button" data-act="del" data-rid="' + r.id + '">' + (DEL === r.id ? 'Tap again to remove' : 'Remove') + '</button></div>';
+function talk(r){
+  const L = ((DATA.comments || {})[r.id]) || [], open = TALK[r.id];
+  let h = '<button type="button" data-act="talk" data-rid="' + r.id + '">💬 ' + (open ? 'Hide comments' : (L.length ? L.length + ' comment' + (L.length > 1 ? 's' : '') : 'Comment')) + '</button>';
+  if(!open) return { btn: h, list: "" };
+  let x = '<div style="margin-top:8px">';
+  L.forEach(function(c){ x += '<div class="cm"><b>' + esc(c.name) + '</b><span class="t">' + esc(ago(c.at)) + '</span>'
+    + (c.key === key(name()) ? '<button type="button" class="x" data-act="uncomment" data-rid="' + r.id + '" data-cid="' + c.id + '">delete</button>' : '')
+    + '<div style="white-space:pre-wrap">' + esc(c.text) + '</div></div>'; });
+  x += '<div class="cmform"><textarea id="cm-' + r.id + '" maxlength="800" placeholder="An idea, a better line, a song…"></textarea><button type="button" class="btn" data-act="comment" data-rid="' + r.id + '">Post</button></div></div>';
+  return { btn: h, list: x };
 }
-let DEL = "";
-function talkHTML(r){
-  const L = ((DATA.comments || {})[r.id]) || [], open = OPEN[r.id];
-  let h = '<div class="talk"><button type="button" class="talkbtn" data-act="talk" data-rid="' + r.id + '">💬 ' + (open ? 'Hide comments' : (L.length ? L.length + ' comment' + (L.length > 1 ? 's' : '') : 'Comment')) + '</button>';
-  if(!open && L.length){ const c = L[L.length - 1]; h += ' <span class="who"><b>' + esc(c.name) + ':</b> ' + esc(c.text.length > 70 ? c.text.slice(0, 70) + "…" : c.text) + '</span>'; }
-  if(open){
-    L.forEach(function(c){ h += '<div class="cm"><b>' + esc(c.name) + '</b><span class="t">' + esc(ago(c.at)) + '</span>'
-      + ((c.key === key(name()) || admin()) ? '<button type="button" class="x" data-act="uncomment" data-rid="' + r.id + '" data-cid="' + c.id + '">delete</button>' : '')
-      + '<div style="white-space:pre-wrap">' + esc(c.text) + '</div></div>'; });
-    if(!L.length) h += '<p class="empty" style="font-size:14px;margin:6px 0">No comments yet.</p>';
-    h += '<div class="cmform"><textarea id="cm-' + r.id + '" maxlength="800" placeholder="An idea, a better line, a song…"></textarea><button type="button" class="btn" data-act="comment" data-rid="' + r.id + '">Post</button></div>';
-  }
-  return h + '</div>';
+function textCard(r){
+  if(!r) return "";
+  const t = talk(r);
+  return '<h2>' + esc(r.f.title || "") + '</h2><div class="card">' + field(r, "text", "") + '<div class="tools">' + t.btn + '</div>' + t.list + '</div>';
 }
-/* One view at a time (Johnny, 2026-11-30: "hard to read/navigate, don't make everything on the same
-   page"). #play is the swimlane (stages are columns; on stage, video, song, cast are lanes), #stage/<id>
-   is one stage on its own page with prev/next, #music and #cast are compact rows that open on a tap,
-   #how and #changes. */
-function route(){
-  const m = /^#(play|stage|music|cast|how|changes)(?:\/(r[a-z0-9]+))?$/.exec(location.hash || "");
-  return m ? { v: m[1], id: m[2] || "" } : { v: "play", id: "" };
-}
-let EXP = {};
-function short(t){ return String(t || "").replace(/^\d+\.\s*/, ""); }
 function paint(){
   paintMe(false);
-  const R = route();
-  document.body.classList.toggle("wide", R.v === "play");
-  document.querySelectorAll("#tabs a").forEach(function(a){ a.classList.toggle("on", a.dataset.v === (R.v === "stage" ? "play" : R.v)); });
   const main = $("main");
-  if(!DATA){ main.innerHTML = ERR ? '<p class="empty">Couldn\'t load the script. <button type="button" class="linkbtn" data-act="retry">Try again</button></p>' : '<p class="empty">Loading the script…</p>'; return; }
-  const keep = captureDrafts();
-  const stages = rowsOf("stage");
-  let h = "";
+  if(!DATA){ main.innerHTML = ERR ? '<p class="empty">Couldn\'t load. <button type="button" class="linkbtn" data-act="retry">Try again</button></p>' : '<p class="empty">Loading…</p>'; return; }
+  const keep = {}; document.querySelectorAll(".cmform textarea").forEach(function(t){ if(t.value) keep[t.id] = t.value; });
+  const info = {}; rows("info").forEach(function(r){ info[r.id] = r; });
+  let h = textCard(info.rinfohow);
 
-  if(R.v === "play"){
-    h += '<h2>The play</h2><p class="secsub">Each column is a stage, in show order. Swipe sideways to see them all, and tap a stage to read it in full, edit it or comment.</p>';
-    h += '<div class="lanewrap"><div class="lane">';
-    h += '<div class="lh"></div><div class="lh">🎭 On stage</div><div class="lh">🎬 Big screen</div><div class="lh">🎵 Song</div><div class="lh">👥 Who</div><div class="lh"></div>';
-    stages.forEach(function(r, i){
-      const f = r.f || {}, href = '#stage/' + r.id, nc = ((DATA.comments || {})[r.id] || []).length;
-      h += '<a class="c hd" href="' + href + '"><small>STAGE ' + (i + 1) + '</small><b>' + esc(short(f.title) || "Untitled") + '</b>' + (f.length ? '<span>' + esc(f.length) + '</span>' : '') + '</a>';
-      h += '<a class="c" href="' + href + '"><span class="clip clip4">' + esc(f.scene || "Not written yet") + '</span></a>';
-      h += '<a class="c" href="' + href + '"><span class="clip clip3">' + esc((f.screen || "Not written yet").split("\n")[0]) + '</span></a>';
-      h += '<a class="c song" href="' + href + '"><span class="clip clip2">' + esc(f.song || "No song yet") + '</span></a>';
-      h += '<a class="c" href="' + href + '"><span class="clip clip2">' + esc(f.cast || "Not decided") + '</span></a>';
-      h += '<a class="c foot" href="' + href + '">Open' + (nc ? ' · 💬 ' + nc : '') + ' →</a>';
-    });
-    h += '</div></div>';
-    h += '<button type="button" class="add" data-act="add" data-t="stage" style="margin-top:10px">+ Add a stage</button>';
-  }
-
-  else if(R.v === "stage"){
-    const i = stages.findIndex(function(r){ return r.id === R.id; }), r = stages[i];
-    h += '<div class="strip">' + stages.map(function(s, k){ return '<a href="#stage/' + s.id + '" class="' + (k === i ? 'on' : '') + '">' + (k + 1) + '. ' + esc(short(s.f.title).slice(0, 22) || "Untitled") + '</a>'; }).join("") + '</div>';
-    if(!r) h += '<p class="empty">That stage was removed. <a href="#play">See all stages</a></p>';
-    else {
-      OPEN[r.id] = OPEN[r.id] !== false;
-      h += '<a class="back" href="#play">← All stages</a>';
-      h += '<article class="card"><div class="ctop"><div style="flex:1;min-width:0"><div class="who" style="font-weight:700;letter-spacing:.06em">STAGE ' + (i + 1) + ' OF ' + stages.length + '</div>' + fieldHTML(r, "title", "", "title") + '</div>' + ctrlHTML(r) + '</div>'
-        + fieldHTML(r, "length", "Length") + fieldHTML(r, "scene", label("stage", "scene")) + fieldHTML(r, "lines", label("stage", "lines"), "lines")
-        + fieldHTML(r, "screen", label("stage", "screen")) + '<div class="grid">' + fieldHTML(r, "song", "Song") + fieldHTML(r, "cast", label("stage", "cast")) + '</div>'
-        + fieldHTML(r, "notes", label("stage", "notes")) + talkHTML(r) + '</article>';
-      const p = stages[i - 1], n = stages[i + 1];
-      h += '<div class="pager">' + (p ? '<a href="#stage/' + p.id + '">← ' + esc(short(p.f.title)) + '</a>' : '<span></span>') + (n ? '<a href="#stage/' + n.id + '">' + esc(short(n.f.title)) + ' →</a>' : '<a href="#music">Music list →</a>') + '</div>';
+  h += '<h2>The show, in order</h2><div class="show">';
+  const st = rows("stage");
+  st.forEach(function(r, i){
+    const f = r.f || {}, open = OPEN === r.id, nc = ((DATA.comments || {})[r.id] || []).length;
+    h += '<div class="st' + (open ? ' open' : '') + '" id="s-' + r.id + '"><button type="button" class="sum" data-act="open" data-rid="' + r.id + '"><span class="n">' + (i + 1) + '</span>'
+      + '<span class="mid"><b>' + esc(f.title || "Untitled") + '</b><span>🎵 ' + esc(f.song || "No song yet") + (nc ? ' · 💬 ' + nc : '') + '</span></span><span class="chev">' + (open ? '▲' : '▼') + '</span></button>';
+    if(open){
+      const t = talk(r);
+      h += '<div class="body">' + field(r, "title", "Stage name") + STAGE.map(function(p){ return field(r, p[0], p[1], p[0]); }).join("")
+        + '<div class="tools">' + t.btn + '<span class="sp"></span>'
+        + (i > 0 ? '<button type="button" data-act="move" data-dir="up" data-rid="' + r.id + '">↑ Earlier</button>' : '')
+        + (i < st.length - 1 ? '<button type="button" data-act="move" data-dir="down" data-rid="' + r.id + '">↓ Later</button>' : '')
+        + '<button type="button" data-act="del" data-rid="' + r.id + '">' + (DEL === r.id ? 'Tap again to remove' : 'Remove') + '</button></div>' + t.list + '</div>';
     }
-  }
+    h += '</div>';
+  });
+  h += '</div><button type="button" class="add" data-act="add">+ Add a stage</button>';
 
-  else if(R.v === "music"){
-    h += '<h2>Music list</h2><p class="secsub">In show order. Singers sing live over the instrumental. Tap a song to add your name, edit it or comment.</p>';
-    const songs = rowsOf("song"), live = songs.filter(function(r){ return (r.f.status || "") !== "Dropped"; }), drop = songs.filter(function(r){ return (r.f.status || "") === "Dropped"; });
-    const row = function(r, k){
-      const f = r.f || {}, st = f.status || "", open = EXP[r.id], nc = ((DATA.comments || {})[r.id] || []).length;
-      const who = [f.singers ? "🎤 " + f.singers : "", f.dancers ? "💃 " + f.dancers : ""].filter(Boolean).join("  ·  ");
-      let x = '<div class="rw' + (st === "Dropped" ? ' dim' : '') + '"><button type="button" class="sum" data-act="exp" data-rid="' + r.id + '"><span class="no">' + (k == null ? '' : k + 1) + '</span>'
-        + '<span class="mid"><b>' + esc(f.title || "Untitled") + '</b> <span class="a">' + esc(f.artist || "") + '</span>'
-        + (f.stage ? '<div class="w">' + esc(f.stage) + (f.part ? ' · ' + esc(f.part) : '') + '</div>' : '') + (who ? '<div class="w">' + esc(who) + '</div>' : '') + '</span>'
-        + '<span class="side">' + (st ? '<span class="chip ' + esc(st) + '">' + esc(st) + '</span>' : '') + (nc ? '<span class="chip">💬 ' + nc + '</span>' : '') + '</span><span class="chev">' + (open ? '▲' : '▼') + '</span></button>';
-      if(open) x += '<div class="body"><div class="ctop"><div style="flex:1"></div>' + ctrlHTML(r) + '</div>' + fieldHTML(r, "title", "Song") + '<div class="grid">' + fieldHTML(r, "artist", "Artist") + fieldHTML(r, "status", "Status (Confirmed, Proposed, Maybe, Dropped)")
-        + fieldHTML(r, "stage", "Stage") + fieldHTML(r, "part", "What we use") + fieldHTML(r, "singers", label("song", "singers")) + fieldHTML(r, "dancers", "Dancers") + '</div>' + fieldHTML(r, "notes", "Notes") + talkHTML(r) + '</div>';
-      return x + '</div>';
-    };
-    h += '<div class="rows">' + live.map(function(r, k){ return row(r, k); }).join("") + '</div>';
-    h += '<button type="button" class="add" data-act="add" data-t="song">+ Suggest a song</button>';
-    if(drop.length) h += '<details class="dropped" style="margin-top:18px"' + (drop.some(function(r){ return EXP[r.id]; }) ? ' open' : '') + '><summary>Dropped songs (' + drop.length + '), kept so we remember why</summary><div class="rows">' + drop.map(function(r){ return row(r, null); }).join("") + '</div></details>';
-  }
+  h += textCard(info.rinfocast) + textCard(info.rinfosongs);
 
-  else if(R.v === "cast"){
-    h += '<h2>Cast</h2><p class="secsub">Want a role? Tap it and put your name in.</p><div class="rows">';
-    rowsOf("cast").forEach(function(r){
-      const f = r.f || {}, open = EXP[r.id];
-      h += '<div class="rw"><button type="button" class="sum" data-act="exp" data-rid="' + r.id + '"><span class="mid"><b>' + esc(f.role || "Untitled") + '</b><div class="w">' + (f.who ? esc(f.who) : '<span class="a">Open, tap to take it</span>') + '</div></span><span class="chev">' + (open ? '▲' : '▼') + '</span></button>';
-      if(open) h += '<div class="body" style="padding-left:14px"><div class="ctop"><div style="flex:1"></div>' + ctrlHTML(r) + '</div>' + fieldHTML(r, "role", "Role") + fieldHTML(r, "who", label("cast", "who")) + fieldHTML(r, "notes", "Notes") + talkHTML(r) + '</div>';
-      h += '</div>';
-    });
-    h += '</div><button type="button" class="add" data-act="add" data-t="cast">+ Add a role</button>';
-  }
-
-  else if(R.v === "how"){
-    rowsOf("info").forEach(function(r){ h += '<div class="card">' + fieldHTML(r, "title", "", "title") + fieldHTML(r, "text", "", "text") + '</div>'; });
-  }
-
-  else {
-    h += '<h2>Recent changes</h2><p class="secsub">Every edit, newest first. Put back any version with one tap.</p>';
-    const log = (DATA.log || []).slice().reverse().slice(0, 40);
-    if(!log.length) h += '<p class="empty">No changes yet. This is the first draft, from the planning call on Nov 29.</p>';
-    log.forEach(function(e, i){
-      const r = DATA.rows[e.rid];
-      const link = r && !r.gone ? (r.t === "stage" ? '#stage/' + r.id : '#' + (r.t === "info" ? "how" : r.t === "song" ? "music" : "cast")) : '';
-      const nm = link ? '<a href="' + link + '" data-act="go" data-rid="' + (r ? r.id : '') + '">' + esc(rowName(r)) + '</a>' : esc(rowName(r));
-      if(!e.field){
-        const what = e.val === "added" ? 'added ' + nm : e.val === "removed" ? 'removed ' + esc(rowName(r)) : e.val === "restored" ? 'brought back ' + nm : esc(e.val || "changed") + ' ' + nm;
-        h += '<div class="log"><b>' + esc(e.name) + '</b> ' + what + ' · <span class="t">' + esc(ago(e.at)) + '</span>'
-          + (e.val === "removed" && r && r.gone ? ' <button type="button" class="btn ghost" style="padding:4px 12px;font-size:13px" data-act="restore" data-rid="' + r.id + '">Bring it back</button>' : '') + '</div>'; return; }
-      const isCur = r && (r.f[e.field] || "") === e.val;
-      h += '<div class="log"><b>' + esc(e.name) + '</b> changed <i>' + esc(label(r ? r.t : "", e.field)) + '</i> in ' + nm + ' · <span class="t">' + esc(ago(e.at)) + '</span>'
-        + '<details><summary>See the change</summary><div class="who">Before</div><pre>' + esc(e.old || "(empty)") + '</pre><div class="who">After</div><pre>' + esc(e.val || "(empty)") + '</pre>'
-        + (r ? '<button type="button" class="btn ghost" data-act="putback" data-i="' + i + '">Put back the "before" text</button>' : '') + (isCur ? '' : ' <span class="who">(changed again since)</span>') + '</details></div>';
-    });
-  }
+  const log = (DATA.log || []).slice().reverse().slice(0, 40);
+  h += '<details class="changes"' + (CHG ? ' open' : '') + '><summary>Recent changes (' + (DATA.log || []).length + ')</summary>';
+  if(!log.length) h += '<p class="empty">No changes yet.</p>';
+  log.forEach(function(e, i){
+    const r = DATA.rows[e.rid], nm = esc(rowName(r));
+    if(!e.field){
+      h += '<div class="log"><b>' + esc(e.name) + '</b> ' + (e.val === "added" ? 'added ' + nm : e.val === "removed" ? 'removed ' + nm : e.val === "restored" ? 'brought back ' + nm : esc(e.val) + ' ' + nm)
+        + ' · <span class="t">' + esc(ago(e.at)) + '</span>' + (e.val === "removed" && r && r.gone ? ' <button type="button" class="linkbtn" data-act="restore" data-rid="' + r.id + '">bring it back</button>' : '') + '</div>';
+      return;
+    }
+    h += '<div class="log"><b>' + esc(e.name) + '</b> changed ' + esc((LABEL[e.field] || e.field).replace(/^\S+ (?=[A-Z])/, "")) + ' in ' + nm + ' · <span class="t">' + esc(ago(e.at)) + '</span>'
+      + '<details><summary>see it</summary><div class="who">Before</div><pre>' + esc(e.old || "(empty)") + '</pre><div class="who">After</div><pre>' + esc(e.val || "(empty)") + '</pre>'
+      + (r && !r.gone ? '<button type="button" class="btn ghost" data-act="putback" data-i="' + i + '">Undo: put back the "before" text</button>' : '') + '</details></div>';
+  });
+  h += '</details>';
   main.innerHTML = h;
-  restoreDrafts(keep);
-  if(ED){ const t = $("edt"); if(t && document.activeElement !== t && ED.focus){ t.focus(); t.setSelectionRange(t.value.length, t.value.length); ED.focus = false; } }
+  Object.keys(keep).forEach(function(id){ const t = $(id); if(t) t.value = keep[id]; });
+  if(ED && ED.focus){ const t = $("edt"); if(t){ t.focus(); t.setSelectionRange(t.value.length, t.value.length); ED.focus = false; } }
 }
-addEventListener("hashchange", function(){
-  if(ED && ED.text !== ED.base && !confirm("Drop your unsaved edit?")) return;
-  ED = null; paint(); window.scrollTo(0, 0);
-});
-/* a refresh never loses a half-written comment */
-function captureDrafts(){ const k = {}; document.querySelectorAll(".cmform textarea").forEach(function(t){ if(t.value) k[t.id] = t.value; }); const a = document.activeElement; return { k: k, focus: a && a.id }; }
-function restoreDrafts(s){ Object.keys(s.k).forEach(function(id){ const t = $(id); if(t) t.value = s.k[id]; }); if(s.focus && $(s.focus) && s.focus !== "edt") $(s.focus).focus(); }
+let CHG = false;
 function typing(){ const a = document.activeElement; return ED || (a && /TEXTAREA|INPUT/.test(a.tagName) && a.value); }
 
 /* ---------- actions ---------- */
 document.addEventListener("input", function(ev){ if(ev.target.id === "edt" && ED) ED.text = ev.target.value; });
+document.addEventListener("toggle", function(ev){ if(ev.target.classList && ev.target.classList.contains("changes")) CHG = ev.target.open; }, true);
 document.addEventListener("keydown", function(ev){ if(ev.target.id === "nm" && ev.key === "Enter") document.querySelector('[data-act="name-ok"]').click(); });
+const fail = function(err){ if(err.message !== "name") toast(err.message); paint(); };
 document.addEventListener("click", function(ev){
   const b = ev.target.closest("[data-act]"); if(!b) return;
   const act = b.dataset.act, rid = b.dataset.rid;
   if(act !== "del") DEL = "";
   if(act === "retry"){ ERR = ""; paint(); load(); return; }
   if(act === "name-ok"){ const v = ($("nm").value || "").trim().replace(/\s+/g, " "); if(!v){ toast("Type your name first."); return; } setName(v.slice(0, 40)); paint(); return; }
-  if(act === "rename"){ setName(""); paint(); return; }
+  if(act === "rename"){ setName(""); paint(); $("nm").focus(); return; }
+  if(act === "open"){
+    if(ED && ED.text !== ED.base && !confirm("Drop your unsaved edit?")) return;
+    ED = null; OPEN = OPEN === rid ? "" : rid; paint();
+    if(OPEN){ const el = $("s-" + rid); if(el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: "start" }); }
+    return;
+  }
   if(act === "edit"){
     if(ED && ED.text !== ED.base && !confirm("Drop your unsaved edit?")) return;
-    const r = DATA.rows[rid]; const v = (r.f || {})[b.dataset.f] || "";
+    const v = (DATA.rows[rid].f || {})[b.dataset.f] || "";
     ED = { rid: rid, f: b.dataset.f, base: v, text: v, msg: "", focus: true }; paint(); return;
   }
   if(act === "cancel"){ ED = null; paint(); return; }
@@ -392,58 +268,46 @@ document.addEventListener("click", function(ev){
     if(!ED || BUSY) return;
     const e = ED; b.disabled = true; b.textContent = "Saving…";
     post({ op: "sedit", rid: e.rid, field: e.f, value: e.text, base: e.base })
-      .then(function(){ ED = null; paint(); toast("Saved. Thanks!"); })
+      .then(function(){ ED = null; paint(); toast("Saved."); })
       .catch(function(err){
         if(err.message === "name"){ b.disabled = false; b.textContent = "Save"; return; }
-        if(err.conflict && DATA.rows[e.rid]){
-          const theirs = DATA.rows[e.rid].f[e.f] || "", by = DATA.rows[e.rid].by[e.f];
+        const r = DATA.rows[e.rid];
+        if(err.conflict && r){
+          const theirs = r.f[e.f] || "", by = r.by[e.f];
           ED = { rid: e.rid, f: e.f, base: theirs, text: e.text, focus: true,
-            msg: (by ? by.name : "Someone") + " saved this while you were typing. Their version is below; your text is still in the box. Merge what you want to keep, then Save.\n\n" + (theirs || "(empty)") };
-        } else if(!DATA.rows[e.rid]){ ED = null; toast("That part was removed while you were editing."); }
-        else { ED.msg = err.message; }
+            msg: (by ? by.name : "Someone") + " saved this while you were typing. Their version is below, and yours is still in the box. Keep what you want, then Save.\n\n" + (theirs || "(empty)") };
+        } else if(!r || r.gone){ ED = null; toast("That stage was removed while you were editing."); }
+        else ED.msg = err.message;
         paint();
       });
     return;
   }
-  if(act === "go"){ if(rid) EXP[rid] = true; return; }
-  if(act === "exp"){ EXP[rid] = !EXP[rid]; if(!EXP[rid] && ED && ED.rid === rid) ED = null; paint(); return; }
-  if(act === "talk"){ OPEN[rid] = !OPEN[rid]; paint(); if(OPEN[rid]){ const t = $("cm-" + rid); if(t) t.focus(); } return; }
+  if(act === "talk"){ TALK[rid] = !TALK[rid]; paint(); const t = $("cm-" + rid); if(t) t.focus(); return; }
   if(act === "comment"){
     const t = $("cm-" + rid), v = (t.value || "").trim(); if(!v){ toast("Write something first."); return; }
     b.disabled = true;
-    post({ op: "scomment", rid: rid, text: v }).then(function(){ t.value = ""; paint(); toast("Posted."); })
-      .catch(function(err){ b.disabled = false; if(err.message !== "name") toast(err.message); });
+    post({ op: "scomment", rid: rid, text: v }).then(function(){ t.value = ""; paint(); toast("Posted."); }).catch(fail);
     return;
   }
-  if(act === "uncomment"){ post({ op: "suncomment", rid: rid, cid: b.dataset.cid }).then(paint).catch(function(err){ if(err.message !== "name") toast(err.message); }); return; }
+  if(act === "uncomment"){ post({ op: "suncomment", rid: rid, cid: b.dataset.cid }).then(paint).catch(fail); return; }
   if(act === "add"){
-    const t = b.dataset.t; b.disabled = true;
-    post({ op: "sadd", t: t }).then(function(j){
-      const first = FIELDS[t][0][0];
-      ED = { rid: j.id, f: first, base: "", text: "", msg: "", focus: true }; EXP[j.id] = true;
-      if(t === "stage" && location.hash !== "#stage/" + j.id){ history.pushState(null, "", "#stage/" + j.id); } paint();
-      const el = document.querySelector('[data-fid="' + j.id + '.' + first + '"]'); if(el) el.scrollIntoView({ block: "center" });
-    }).catch(function(err){ b.disabled = false; if(err.message !== "name") toast(err.message); });
+    b.disabled = true;
+    post({ op: "sadd", t: "stage" }).then(function(j){ OPEN = j.id; ED = { rid: j.id, f: "title", base: "", text: "", msg: "", focus: true }; paint(); }).catch(function(err){ b.disabled = false; fail(err); });
     return;
   }
   if(act === "del"){
     if(DEL !== rid){ DEL = rid; paint(); return; }
-    DEL = ""; post({ op: "sdel", rid: rid }).then(function(){ paint(); toast("Removed. Changes has a button to bring it back."); }).catch(function(err){ paint(); if(err.message !== "name") toast(err.message); });
+    DEL = ""; post({ op: "sdel", rid: rid }).then(function(){ OPEN = ""; paint(); toast("Removed. Recent changes at the bottom can bring it back."); }).catch(fail);
     return;
   }
-  if(act === "restore"){ post({ op: "srestore", rid: rid }).then(function(){ paint(); toast("It's back."); }).catch(function(err){ if(err.message !== "name") toast(err.message); }); return; }
-  if(act === "move"){ post({ op: "smove", rid: rid, dir: b.dataset.dir }).then(paint).catch(function(err){ if(err.message !== "name") toast(err.message); }); return; }
+  if(act === "restore"){ post({ op: "srestore", rid: rid }).then(function(){ paint(); toast("It's back."); }).catch(fail); return; }
+  if(act === "move"){ post({ op: "smove", rid: rid, dir: b.dataset.dir }).then(paint).catch(fail); return; }
   if(act === "putback"){
     const e = (DATA.log || []).slice().reverse().slice(0, 40)[+b.dataset.i]; const r = e && DATA.rows[e.rid]; if(!r) return;
-    post({ op: "sedit", rid: e.rid, field: e.field, value: e.old || "", base: r.f[e.field] || "" }).then(function(){ paint(); toast("Put back."); })
-      .catch(function(err){ paint(); if(err.message !== "name") toast(err.message); });
+    post({ op: "sedit", rid: e.rid, field: e.field, value: e.old || "", base: r.f[e.field] || "" }).then(function(){ paint(); toast("Undone."); }).catch(fail);
     return;
   }
 });
-$("adm").onclick = function(){
-  if(admin()){ if(confirm("Sign out of admin on this device?")){ AdminSession.logout(); paint(); } return; }
-  AdminSession.login(function(){ paint(); toast("Signed in as admin."); });
-};
 window.addEventListener("beforeunload", function(ev){ if(ED && ED.text !== ED.base){ ev.preventDefault(); ev.returnValue = ""; } });
 
 paint(); load();
@@ -454,8 +318,7 @@ document.addEventListener("visibilitychange", function(){ if(!document.hidden &&
 let stale = false, checkedAt = 0, triedAt = 0, staleKey = "";
 function paintVer(){
   const when = function(t){ return new Date(t).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); };
-  const txt = "Version " + when(BUILD) + (stale ? " · a newer version is out, reloading" : checkedAt ? " · the newest (checked " + new Date(checkedAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) + ")" : "");
-  document.querySelectorAll(".ver").forEach(function(el){ el.textContent = txt; el.classList.toggle("old", stale); });
+  document.querySelectorAll(".ver").forEach(function(el){ el.textContent = "Version " + when(BUILD) + (stale ? " · a newer version is out, reloading" : checkedAt ? " · the newest" : ""); el.classList.toggle("old", stale); });
 }
 function freshen(){
   if(!/^https?:$/.test(location.protocol) || document.hidden || Date.now() - triedAt < 8000) return;
@@ -474,11 +337,11 @@ function freshen(){
 function reloadWhenSafe(){
   if(!stale){ $("upd").hidden = true; return; }
   let tried = ""; try{ tried = sessionStorage.getItem("remix-tried") || ""; }catch(e){}
-  if(tried !== staleKey && !typing() && !STOP){ reloadNow(); return; }
+  if(tried !== staleKey && !typing()){ reloadNow(); return; }
   $("updt").textContent = ED ? "A newer version is out. It loads after you save or cancel." : "A newer version of this page is out.";
   $("upd").hidden = false;
 }
-function reloadNow(){ try{ sessionStorage.setItem("remix-tried", staleKey); }catch(e){} location.replace(location.pathname + "?e=" + EVENT + "&v=" + Date.now() + location.hash); }
+function reloadNow(){ try{ sessionStorage.setItem("remix-tried", staleKey); }catch(e){} location.replace(location.pathname + "?e=" + EVENT + "&v=" + Date.now()); }
 $("updgo").onclick = function(){ if(ED && ED.text !== ED.base){ toast("Save or cancel your edit first."); return; } reloadNow(); };
 paintVer(); freshen();
 setInterval(freshen, 60000);
