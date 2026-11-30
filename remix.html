@@ -95,6 +95,29 @@ details.changes > summary{cursor:pointer;color:var(--muted);font-size:14px;font-
 footer{color:var(--muted);font-size:12px;margin-top:30px}
 .ver.old{color:var(--amber)}
 #upd[hidden]{display:none}
+/* three pages: the show, song vote, dance vote (Johnny, 2026-11-30) */
+nav.tabs{display:flex;gap:6px;margin:0 0 16px;border-bottom:1px solid var(--line);padding-bottom:12px;flex-wrap:wrap}
+nav.tabs a{text-decoration:none;font-weight:600;font-size:14.5px;color:var(--ink-2);background:var(--chip);border-radius:999px;padding:8px 15px}
+nav.tabs a.on{background:var(--btn);color:var(--btn-ink)}
+.ask{background:var(--glow);border:1.5px solid var(--accent);border-radius:14px;padding:12px 14px;font-size:14.5px;margin-bottom:6px}
+.vl{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+.vr{display:flex;gap:10px;align-items:center;padding:11px 14px;border-top:1px solid var(--line)}
+.vr:first-child{border-top:0}
+.vr .mid{flex:1;min-width:0}
+.vr .mid b{font-weight:600}
+.vr .mid .a{color:var(--muted);font-size:13.5px}
+.vr .mid .w{font-size:12.5px;color:var(--muted);margin-top:1px}
+.vr .mid .w .cur{color:var(--accent-ink);font-weight:700}
+.vr .mid .names{font-size:12.5px;color:var(--ink-2);margin-top:2px}
+.vr .go{flex-shrink:0;text-decoration:none;font-weight:600;font-size:13.5px;background:var(--chip);color:var(--ink);border-radius:999px;padding:6px 12px;white-space:nowrap}
+.vote{flex-shrink:0;border:1.5px solid var(--line-2);background:none;border-radius:999px;padding:5px 11px;font-weight:700;font-size:13.5px;white-space:nowrap}
+.vote.on{background:var(--accent);border-color:var(--accent);color:#1B1408}
+.vr .rm{background:none;border:0;color:var(--muted);font-size:12px;text-decoration:underline;padding:0}
+.addf{display:grid;gap:8px;padding:12px 14px;border-top:1px solid var(--line);background:var(--card-2)}
+.addf input,.addf select{font:inherit;padding:8px 11px;border:1px solid var(--line-2);border-radius:10px;background:var(--card);color:var(--ink);width:100%}
+.addf .row{display:flex;gap:8px}
+.addbtn{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:10px 14px;color:var(--accent-ink);font-weight:600;font-size:14px}
+@media (max-width:520px){ .vr{flex-wrap:wrap} .vr .mid{flex-basis:100%} }
 #upd{position:fixed;left:16px;right:16px;bottom:16px;z-index:60;background:var(--card);border:1px solid var(--line-2);border-radius:14px;padding:12px 14px;box-shadow:var(--shadow);display:flex;gap:10px;align-items:center;justify-content:space-between}
 </style>
 <body>
@@ -102,6 +125,7 @@ footer{color:var(--muted);font-size:12px;margin-top:30px}
   <a class="back" id="back" href="./#2026-12-31-gala">← Back to the show board</a>
   <h1>🎤 Song remix with a story</h1>
   <p class="sub">Year End Gala show · everyone can edit this page</p>
+  <nav class="tabs" id="tabs"><a href="#show" data-v="show">🎬 The show</a><a href="#songs" data-v="songs">🎵 Song vote</a><a href="#dances" data-v="dances">💃 Dance vote</a></nav>
   <div id="me" class="me"></div>
   <div id="main"><p class="empty">Loading…</p></div>
   <footer class="ver"></footer>
@@ -109,7 +133,7 @@ footer{color:var(--muted);font-size:12px;margin-top:30px}
 <div id="upd" hidden><span id="updt"></span><button type="button" class="btn" id="updgo">Reload</button></div>
 <div class="toast" id="toast"></div>
 <script>
-const BUILD = "2026-11-30T14:35:44Z";
+const BUILD = "2026-11-30T19:43:05Z";
 const SELF = document.currentScript ? document.currentScript.textContent : "";
 const EVENT = (/[?&]e=([0-9a-z-]+)/.exec(location.search) || [])[1] || "2026-12-31-gala";
 const API = "https://health-intake-api.vercel.app/api/save-functions?doc=gala&event=" + EVENT + "&part=script";
@@ -190,7 +214,7 @@ function textCard(r){
   const t = talk(r);
   return '<h2>' + esc(r.f.title || "") + '</h2><div class="card">' + field(r, "text", "") + '<div class="tools">' + t.btn + '</div>' + t.list + '</div>';
 }
-function paint(){
+function paintShow(){
   paintMe(false);
   const main = $("main");
   if(!DATA){ main.innerHTML = ERR ? '<p class="empty">Couldn\'t load. <button type="button" class="linkbtn" data-act="retry">Try again</button></p>' : '<p class="empty">Loading…</p>'; return; }
@@ -216,7 +240,7 @@ function paint(){
   });
   h += '</div><button type="button" class="add" data-act="add">+ Add a stage</button>';
 
-  h += textCard(info.rinfocast) + textCard(info.rinfosongs);
+  h += textCard(info.rinfocast);
 
   const log = (DATA.log || []).slice().reverse().slice(0, 40);
   h += '<details class="changes"' + (CHG ? ' open' : '') + '><summary>Recent changes (' + (DATA.log || []).length + ')</summary>';
@@ -238,6 +262,73 @@ function paint(){
   if(ED && ED.focus){ const t = $("edt"); if(t){ t.focus(); t.setSelectionRange(t.value.length, t.value.length); ED.focus = false; } }
 }
 let CHG = false;
+
+/* ---------- Song vote and Dance vote pages ---------- */
+const WED = "Wednesday's call (Dec 2)";
+let ADD = "";   /* which add form is open: a stage id, "none", or a dance song */
+function view(){ const m = /^#(show|songs|dances)$/.exec(location.hash || ""); return m ? m[1] : "show"; }
+function paint(){
+  const v = view();
+  document.querySelectorAll("#tabs a").forEach(function(a){ a.classList.toggle("on", a.dataset.v === v); });
+  if(v === "show" || !DATA) return paintShow();
+  paintMe(false);
+  $("main").innerHTML = v === "songs" ? songsHTML() : dancesHTML();
+}
+function ytSearch(q){ return "https://www.youtube.com/results?search_query=" + encodeURIComponent(q); }
+function voteRow(r, go){
+  const f = r.f || {}, votes = r.votes || {}, names = Object.keys(votes).map(function(k){ return votes[k]; }), me = !!votes[key(name())];
+  return '<div class="vr"><div class="mid"><b>' + esc(f.title || "Untitled") + '</b>' + (f.artist ? ' <span class="a">' + esc(f.artist) + '</span>' : '')
+    + (f.by ? '<div class="w">' + (/^Current pick/.test(f.by) ? '<span class="cur">' + esc(f.by) + '</span>' : 'Suggested by ' + esc(f.by)) + '</div>' : '')
+    + (names.length ? '<div class="names">👍 ' + esc(names.join(", ")) + '</div>' : '') + '</div>'
+    + go + '<button type="button" class="vote' + (me ? ' on' : '') + '" data-act="vote" data-rid="' + r.id + '">' + (me ? '✓ Voted' : '👍 Vote') + (names.length ? ' · ' + names.length : '') + '</button>'
+    + '<button type="button" class="rm" data-act="del" data-rid="' + r.id + '">' + (DEL === r.id ? 'tap again' : 'remove') + '</button></div>';
+}
+function songsHTML(){
+  const all = rows("songopt");
+  let h = '<div class="ask">🎤 <b>Singers:</b> before ' + WED + ', please listen to every song on this page and vote for the ones you like. Vote for as many as you want. Know a better song? Add it under its stage.</div>';
+  const groups = rows("stage").map(function(st, i){ return { id: st.id, title: (i + 1) + ". " + (st.f.title || "Untitled") }; }).concat([{ id: "", title: "Not placed in a stage yet" }]);
+  groups.forEach(function(g){
+    const L = all.filter(function(r){ return (r.f.stage || "") === g.id; });
+    h += '<h2>' + esc(g.title) + '</h2><div class="vl">';
+    L.forEach(function(r){
+      const link = r.f.link || ytSearch((r.f.title || "") + " " + (r.f.artist || ""));
+      h += voteRow(r, '<a class="go" href="' + esc(link) + '" target="_blank" rel="noopener">▶ Listen</a>');
+    });
+    const fk = g.id || "none";
+    h += ADD === fk
+      ? '<div class="addf"><input id="af-title" maxlength="120" placeholder="Song name"><input id="af-artist" maxlength="120" placeholder="Artist"><input id="af-link" maxlength="400" placeholder="Link (optional: YouTube, Spotify…)"><div class="row"><button type="button" class="btn" data-act="addsong" data-stage="' + esc(g.id) + '">Add</button><button type="button" class="btn ghost" data-act="addform" data-k="">Cancel</button></div></div>'
+      : '<button type="button" class="addbtn" data-act="addform" data-k="' + esc(fk) + '">+ Add a song here</button>';
+    h += '</div>';
+  });
+  const nu = rows("info").find(function(r){ return r.id === "rinfosongs"; });
+  if(nu) h += textCard(nu);
+  return h;
+}
+const DSONGS = ["Uptown Funk", "Stronger", "Can't Stop the Feeling!"];
+function dancesHTML(){
+  const all = rows("dance");
+  let h = '<div class="ask">💃 <b>Dancers:</b> before ' + WED + ', please watch every video on this page and vote for the ones you\'d like us to learn. Found a better one? Add the link under its song.</div>';
+  const known = DSONGS.slice(); all.forEach(function(r){ const sg = r.f.song || ""; if(sg && known.indexOf(sg) < 0) known.push(sg); });
+  known.concat([""]).forEach(function(sg){
+    const L = all.filter(function(r){ return (r.f.song || "") === sg; });
+    if(!sg && !L.length && ADD !== "d:") return;
+    if(sg && !L.length && DSONGS.indexOf(sg) < 0) return;
+    h += '<h2>' + esc(sg ? "💃 " + sg : "Song not set yet") + '</h2><div class="vl">';
+    L.forEach(function(r){ h += voteRow(r, r.f.link ? '<a class="go" href="' + esc(r.f.link) + '" target="_blank" rel="noopener">▶ Watch</a>' : '')
+      + (sg ? '' : '<div style="padding:0 14px 4px">' + field(r, "song", "Which song is it for? Tap ✎ edit to say") + '</div>'); });
+    if(!L.length) h += '<div class="vr"><span class="a" style="color:var(--muted)">No videos yet.</span></div>';
+    const fk = "d:" + sg;
+    h += ADD === fk
+      ? '<div class="addf"><input id="af-link" maxlength="400" placeholder="Video link (TikTok, YouTube, Instagram…)"><input id="af-title" maxlength="120" placeholder="What is it? e.g. easy line dance, chorus only">'
+        + (sg ? '' : '<input id="af-song" maxlength="120" placeholder="Which song is it for?">')
+        + '<div class="row"><button type="button" class="btn" data-act="adddance" data-song="' + esc(sg) + '">Add</button><button type="button" class="btn ghost" data-act="addform" data-k="">Cancel</button></div></div>'
+      : '<button type="button" class="addbtn" data-act="addform" data-k="' + esc(fk) + '">+ Add a video' + (sg ? ' for ' + esc(sg) : '') + '</button>';
+    h += '</div>';
+  });
+  if(ADD !== "d:") h += '<button type="button" class="add" data-act="addform" data-k="d:">+ Add a video for another song</button>';
+  return h;
+}
+addEventListener("hashchange", function(){ ADD = ""; ED = null; paint(); window.scrollTo(0, 0); });
 function typing(){ const a = document.activeElement; return ED || (a && /TEXTAREA|INPUT/.test(a.tagName) && a.value); }
 
 /* ---------- actions ---------- */
@@ -297,7 +388,26 @@ document.addEventListener("click", function(ev){
   }
   if(act === "del"){
     if(DEL !== rid){ DEL = rid; paint(); return; }
-    DEL = ""; post({ op: "sdel", rid: rid }).then(function(){ OPEN = ""; paint(); toast("Removed. Recent changes at the bottom can bring it back."); }).catch(fail);
+    DEL = ""; post({ op: "sdel", rid: rid }).then(function(){ OPEN = ""; paint(); toast("Removed. Recent changes on The show page can bring it back."); }).catch(fail);
+    return;
+  }
+  if(act === "vote"){
+    const r = DATA.rows[rid]; const on = !((r.votes || {})[key(name())]);
+    if(!name()){ askName(); return; }
+    r.votes = r.votes || {}; if(on) r.votes[key(name())] = name(); else delete r.votes[key(name())]; paint();
+    post({ op: "svote", rid: rid, on: on }).then(paint).catch(fail);
+    return;
+  }
+  if(act === "addform"){ if(b.dataset.k && !name()){ askName(); return; } ADD = b.dataset.k; paint(); const i = $(view() === "dances" ? "af-link" : "af-title"); if(i) i.focus(); return; }
+  if(act === "addsong" || act === "adddance"){
+    const val = function(id){ const el = $(id); return el ? el.value.trim() : ""; };
+    const link = val("af-link");
+    if(link && !/^https?:\/\/\S+$/.test(link)){ toast("The link must start with https://"); return; }
+    let f;
+    if(act === "addsong"){ if(!val("af-title")){ toast("Type the song name."); return; } f = { title: val("af-title"), artist: val("af-artist"), link: link, stage: b.dataset.stage, by: name() }; }
+    else { if(!link){ toast("Paste the video link."); return; } f = { title: val("af-title") || "Dance video", link: link, song: b.dataset.song || val("af-song"), by: name() }; }
+    b.disabled = true;
+    post({ op: "sadd", t: act === "addsong" ? "songopt" : "dance", f: f }).then(function(){ ADD = ""; paint(); toast("Added. Thanks!"); }).catch(function(err){ b.disabled = false; fail(err); });
     return;
   }
   if(act === "restore"){ post({ op: "srestore", rid: rid }).then(function(){ paint(); toast("It's back."); }).catch(fail); return; }
