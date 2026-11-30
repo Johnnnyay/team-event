@@ -101,6 +101,44 @@ h3.drop{font-size:14px;color:var(--muted);margin:22px 0 10px;font-weight:600}
 footer{color:var(--muted);font-size:12px;margin-top:30px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .ver.old{color:var(--amber)}
 #upd[hidden]{display:none}
+nav.tabs a.on{background:var(--btn);color:var(--btn-ink)}
+/* the play as a swimlane: stages are columns, lanes are rows */
+.lanewrap{overflow-x:auto;margin:0 -16px;padding:0 16px 10px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+.lane{display:grid;grid-auto-flow:column;grid-template-rows:auto auto auto auto auto auto;grid-auto-columns:240px;gap:8px 10px;width:max-content}
+.lane .lh{position:sticky;left:-16px;z-index:2;background:var(--bg);font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding:10px 8px 0 0;width:84px}
+.lane > .c{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13.5px;color:var(--ink-2);text-decoration:none;scroll-snap-align:start;display:block;min-width:0}
+.lane > a.c:hover{border-color:var(--accent)}
+.lane > .c.hd{background:var(--btn);color:var(--btn-ink);border:0}
+.lane > .c.hd small{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;opacity:.7}
+.lane > .c.hd b{display:block;font-size:15px;line-height:1.3}
+.lane > .c.hd span{font-size:12px;opacity:.75}
+.lane > .c.song{background:var(--glow);color:var(--accent-ink);font-weight:600}
+.lane > .c.foot{background:none;border:0;padding:0 2px;font-size:13px;color:var(--accent-ink);font-weight:600}
+.clip{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
+.clip4{-webkit-line-clamp:4}.clip3{-webkit-line-clamp:3}.clip2{-webkit-line-clamp:2}
+@media (max-width:560px){ .lane{grid-auto-columns:210px} .lane .lh{width:64px;font-size:10.5px} }
+.strip{display:flex;gap:6px;overflow-x:auto;padding:2px 0 12px;margin-bottom:6px}
+.strip a{flex-shrink:0;text-decoration:none;font-size:13px;font-weight:600;background:var(--chip);color:var(--ink-2);border-radius:999px;padding:5px 12px}
+.strip a.on{background:var(--accent);color:#1B1408}
+.pager{display:flex;justify-content:space-between;gap:10px;margin-top:4px}
+.pager a{text-decoration:none;font-weight:600;font-size:14px;background:var(--chip);color:var(--ink);border-radius:999px;padding:8px 14px;max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* compact rows for the music list and cast */
+.rows{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden;margin-bottom:14px}
+.rw{border-top:1px solid var(--line)}
+.rw:first-child{border-top:0}
+.rw > button.sum{display:flex;width:100%;text-align:left;background:none;border:0;padding:11px 14px;gap:10px;align-items:flex-start}
+.rw > button.sum:hover{background:var(--card-2)}
+.rw .no{flex:0 0 22px;color:var(--muted);font-weight:700;font-size:13px;padding-top:2px}
+.rw .mid{flex:1;min-width:0}
+.rw .mid b{font-weight:600}
+.rw .mid .a{color:var(--muted);font-size:13.5px}
+.rw .mid .w{font-size:13px;color:var(--ink-2);margin-top:2px}
+.rw .side{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;max-width:45%}
+.rw .chev{color:var(--muted);font-size:12px;padding-top:3px}
+.rw.dim{opacity:.6}
+.rw .body{padding:4px 14px 12px 46px;background:var(--card-2)}
+@media (max-width:560px){ .rw .body{padding-left:14px} .rw .side{max-width:40%} }
+details.dropped > summary{cursor:pointer;color:var(--muted);font-weight:600;font-size:14px;margin:4px 0 10px}
 .fld .lab.bare{position:absolute;right:0;top:0;margin:0}
 .fld.bare .val{padding-right:34px}
 .lab.bare .who{display:none}
@@ -111,7 +149,7 @@ footer{color:var(--muted);font-size:12px;margin-top:30px;display:flex;justify-co
   <a class="back" id="back" href="./#2026-12-31-gala">← Back to the show board</a>
   <h1>🎤 Song remix with a story</h1>
   <p class="sub">Year End Gala · the script, the music list and the cast. Everyone on the team can edit this page.</p>
-  <nav class="tabs"><a href="#how">How it works</a><a href="#play">The play</a><a href="#music">Music list</a><a href="#cast">Cast</a><a href="#changes">Recent changes</a></nav>
+  <nav class="tabs" id="tabs"><a href="#play" data-v="play">🎭 The play</a><a href="#music" data-v="music">🎵 Music list</a><a href="#cast" data-v="cast">👥 Cast</a><a href="#how" data-v="how">How it works</a><a href="#changes" data-v="changes">Changes</a></nav>
   <div id="me" class="me"></div>
   <div id="main"><p class="empty">Loading the script…</p></div>
   <footer><span class="ver"></span><button type="button" class="linkbtn" id="adm" style="color:var(--muted)">···</button></footer>
@@ -120,7 +158,7 @@ footer{color:var(--muted);font-size:12px;margin-top:30px;display:flex;justify-co
 <div class="toast" id="toast"></div>
 <script src="admin-session.js"></script>
 <script>
-const BUILD = "2026-11-30T04:33:26Z";
+const BUILD = "2026-11-30T13:01:46Z";
 const SELF = document.currentScript ? document.currentScript.textContent : "";
 const EVENT = (/[?&]e=([0-9a-z-]+)/.exec(location.search) || [])[1] || "2026-12-31-gala";
 const API = "https://health-intake-api.vercel.app/api/save-functions?doc=gala&event=" + EVENT + "&part=script";
@@ -215,59 +253,116 @@ function talkHTML(r){
   }
   return h + '</div>';
 }
+/* One view at a time (Johnny, 2026-11-30: "hard to read/navigate, don't make everything on the same
+   page"). #play is the swimlane (stages are columns; on stage, video, song, cast are lanes), #stage/<id>
+   is one stage on its own page with prev/next, #music and #cast are compact rows that open on a tap,
+   #how and #changes. */
+function route(){
+  const m = /^#(play|stage|music|cast|how|changes)(?:\/(r[a-z0-9]+))?$/.exec(location.hash || "");
+  return m ? { v: m[1], id: m[2] || "" } : { v: "play", id: "" };
+}
+let EXP = {};
+function short(t){ return String(t || "").replace(/^\d+\.\s*/, ""); }
 function paint(){
   paintMe(false);
+  const R = route();
+  document.querySelectorAll("#tabs a").forEach(function(a){ a.classList.toggle("on", a.dataset.v === (R.v === "stage" ? "play" : R.v)); });
   const main = $("main");
   if(!DATA){ main.innerHTML = ERR ? '<p class="empty">Couldn\'t load the script. <button type="button" class="linkbtn" data-act="retry">Try again</button></p>' : '<p class="empty">Loading the script…</p>'; return; }
   const keep = captureDrafts();
-  let h = '<section id="how">';
-  rowsOf("info").forEach(function(r){ h += '<div class="card">' + fieldHTML(r, "title", "", "title") + fieldHTML(r, "text", "", "text") + '</div>'; });
-  h += '</section>';
+  const stages = rowsOf("stage");
+  let h = "";
 
-  h += '<section id="play"><h2>The play, stage by stage</h2><p class="secsub">Actors act between the songs; the lines and voices are in the video. Tap ✎ to change anything, or comment.</p>';
-  rowsOf("stage").forEach(function(r){
-    h += '<article class="card"><div class="ctop">' + fieldHTML(r, "title", "", "title") + ctrlHTML(r) + '</div>'
-      + fieldHTML(r, "length", "Length") + fieldHTML(r, "scene", label("stage", "scene")) + fieldHTML(r, "lines", label("stage", "lines"), "lines")
-      + fieldHTML(r, "screen", label("stage", "screen")) + '<div class="grid">' + fieldHTML(r, "song", "Song") + fieldHTML(r, "cast", label("stage", "cast")) + '</div>'
-      + fieldHTML(r, "notes", label("stage", "notes")) + talkHTML(r) + '</article>';
-  });
-  h += '<button type="button" class="add" data-act="add" data-t="stage">+ Add a stage</button></section>';
+  if(R.v === "play"){
+    h += '<h2>The play</h2><p class="secsub">Each column is a stage, in show order. Swipe sideways to see them all, and tap a stage to read it in full, edit it or comment.</p>';
+    h += '<div class="lanewrap"><div class="lane">';
+    h += '<div class="lh"></div><div class="lh">🎭 On stage</div><div class="lh">🎬 Big screen</div><div class="lh">🎵 Song</div><div class="lh">👥 Who</div><div class="lh"></div>';
+    stages.forEach(function(r, i){
+      const f = r.f || {}, href = '#stage/' + r.id, nc = ((DATA.comments || {})[r.id] || []).length;
+      h += '<a class="c hd" href="' + href + '"><small>STAGE ' + (i + 1) + '</small><b>' + esc(short(f.title) || "Untitled") + '</b>' + (f.length ? '<span>' + esc(f.length) + '</span>' : '') + '</a>';
+      h += '<a class="c" href="' + href + '"><span class="clip clip4">' + esc(f.scene || "Not written yet") + '</span></a>';
+      h += '<a class="c" href="' + href + '"><span class="clip clip3">' + esc((f.screen || "Not written yet").split("\n")[0]) + '</span></a>';
+      h += '<a class="c song" href="' + href + '"><span class="clip clip2">' + esc(f.song || "No song yet") + '</span></a>';
+      h += '<a class="c" href="' + href + '"><span class="clip clip2">' + esc(f.cast || "Not decided") + '</span></a>';
+      h += '<a class="c foot" href="' + href + '">Open' + (nc ? ' · 💬 ' + nc : '') + ' →</a>';
+    });
+    h += '</div></div>';
+    h += '<button type="button" class="add" data-act="add" data-t="stage" style="margin-top:10px">+ Add a stage</button>';
+  }
 
-  h += '<section id="music"><h2>Music list</h2><p class="secsub">In show order. Singers sing live over the instrumental; put your name on the songs you want.</p>';
-  const songs = rowsOf("song"), live = songs.filter(function(r){ return (r.f.status || "") !== "Dropped"; }), drop = songs.filter(function(r){ return (r.f.status || "") === "Dropped"; });
-  const songCard = function(r){
-    const st = r.f.status || "";
-    return '<article class="card' + (st === "Dropped" ? ' dim' : '') + '"><div class="ctop">' + fieldHTML(r, "title", "", "title") + ctrlHTML(r) + '</div>'
-      + '<div class="grid">' + fieldHTML(r, "artist", "Artist") + fieldHTML(r, "status", "Status (Confirmed, Proposed, Maybe, Dropped)") + fieldHTML(r, "stage", "Stage") + fieldHTML(r, "part", "What we use")
-      + fieldHTML(r, "singers", label("song", "singers")) + fieldHTML(r, "dancers", "Dancers") + '</div>' + fieldHTML(r, "notes", "Notes") + talkHTML(r) + '</article>';
-  };
-  live.forEach(function(r){ h += songCard(r); });
-  h += '<button type="button" class="add" data-act="add" data-t="song">+ Suggest a song</button>';
-  if(drop.length){ h += '<h3 class="drop">Dropped (kept here so we remember why)</h3>'; drop.forEach(function(r){ h += songCard(r); }); }
-  h += '</section>';
+  else if(R.v === "stage"){
+    const i = stages.findIndex(function(r){ return r.id === R.id; }), r = stages[i];
+    h += '<div class="strip">' + stages.map(function(s, k){ return '<a href="#stage/' + s.id + '" class="' + (k === i ? 'on' : '') + '">' + (k + 1) + '. ' + esc(short(s.f.title).slice(0, 22) || "Untitled") + '</a>'; }).join("") + '</div>';
+    if(!r) h += '<p class="empty">That stage was removed. <a href="#play">See all stages</a></p>';
+    else {
+      OPEN[r.id] = OPEN[r.id] !== false;
+      h += '<a class="back" href="#play">← All stages</a>';
+      h += '<article class="card"><div class="ctop"><div style="flex:1;min-width:0"><div class="who" style="font-weight:700;letter-spacing:.06em">STAGE ' + (i + 1) + ' OF ' + stages.length + '</div>' + fieldHTML(r, "title", "", "title") + '</div>' + ctrlHTML(r) + '</div>'
+        + fieldHTML(r, "length", "Length") + fieldHTML(r, "scene", label("stage", "scene")) + fieldHTML(r, "lines", label("stage", "lines"), "lines")
+        + fieldHTML(r, "screen", label("stage", "screen")) + '<div class="grid">' + fieldHTML(r, "song", "Song") + fieldHTML(r, "cast", label("stage", "cast")) + '</div>'
+        + fieldHTML(r, "notes", label("stage", "notes")) + talkHTML(r) + '</article>';
+      const p = stages[i - 1], n = stages[i + 1];
+      h += '<div class="pager">' + (p ? '<a href="#stage/' + p.id + '">← ' + esc(short(p.f.title)) + '</a>' : '<span></span>') + (n ? '<a href="#stage/' + n.id + '">' + esc(short(n.f.title)) + ' →</a>' : '<a href="#music">Music list →</a>') + '</div>';
+    }
+  }
 
-  h += '<section id="cast"><h2>Cast</h2><p class="secsub">Want a role? Put your name next to it.</p>';
-  rowsOf("cast").forEach(function(r){
-    h += '<article class="card"><div class="ctop">' + fieldHTML(r, "role", "", "title") + ctrlHTML(r) + '</div><div class="grid">' + fieldHTML(r, "who", label("cast", "who")) + fieldHTML(r, "notes", "Notes") + '</div>' + talkHTML(r) + '</article>';
-  });
-  h += '<button type="button" class="add" data-act="add" data-t="cast">+ Add a role</button></section>';
+  else if(R.v === "music"){
+    h += '<h2>Music list</h2><p class="secsub">In show order. Singers sing live over the instrumental. Tap a song to add your name, edit it or comment.</p>';
+    const songs = rowsOf("song"), live = songs.filter(function(r){ return (r.f.status || "") !== "Dropped"; }), drop = songs.filter(function(r){ return (r.f.status || "") === "Dropped"; });
+    const row = function(r, k){
+      const f = r.f || {}, st = f.status || "", open = EXP[r.id], nc = ((DATA.comments || {})[r.id] || []).length;
+      const who = [f.singers ? "🎤 " + f.singers : "", f.dancers ? "💃 " + f.dancers : ""].filter(Boolean).join("  ·  ");
+      let x = '<div class="rw' + (st === "Dropped" ? ' dim' : '') + '"><button type="button" class="sum" data-act="exp" data-rid="' + r.id + '"><span class="no">' + (k == null ? '' : k + 1) + '</span>'
+        + '<span class="mid"><b>' + esc(f.title || "Untitled") + '</b> <span class="a">' + esc(f.artist || "") + '</span>'
+        + (f.stage ? '<div class="w">' + esc(f.stage) + (f.part ? ' · ' + esc(f.part) : '') + '</div>' : '') + (who ? '<div class="w">' + esc(who) + '</div>' : '') + '</span>'
+        + '<span class="side">' + (st ? '<span class="chip ' + esc(st) + '">' + esc(st) + '</span>' : '') + (nc ? '<span class="chip">💬 ' + nc + '</span>' : '') + '</span><span class="chev">' + (open ? '▲' : '▼') + '</span></button>';
+      if(open) x += '<div class="body"><div class="ctop"><div style="flex:1"></div>' + ctrlHTML(r) + '</div>' + fieldHTML(r, "title", "Song") + '<div class="grid">' + fieldHTML(r, "artist", "Artist") + fieldHTML(r, "status", "Status (Confirmed, Proposed, Maybe, Dropped)")
+        + fieldHTML(r, "stage", "Stage") + fieldHTML(r, "part", "What we use") + fieldHTML(r, "singers", label("song", "singers")) + fieldHTML(r, "dancers", "Dancers") + '</div>' + fieldHTML(r, "notes", "Notes") + talkHTML(r) + '</div>';
+      return x + '</div>';
+    };
+    h += '<div class="rows">' + live.map(function(r, k){ return row(r, k); }).join("") + '</div>';
+    h += '<button type="button" class="add" data-act="add" data-t="song">+ Suggest a song</button>';
+    if(drop.length) h += '<details class="dropped" style="margin-top:18px"' + (drop.some(function(r){ return EXP[r.id]; }) ? ' open' : '') + '><summary>Dropped songs (' + drop.length + '), kept so we remember why</summary><div class="rows">' + drop.map(function(r){ return row(r, null); }).join("") + '</div></details>';
+  }
 
-  h += '<section id="changes"><h2>Recent changes</h2><p class="secsub">Every edit, newest first. Put back any version with one tap.</p>';
-  const log = (DATA.log || []).slice().reverse().slice(0, 40);
-  if(!log.length) h += '<p class="empty">No changes yet. This is the first draft, from the planning call on Nov 29.</p>';
-  log.forEach(function(e, i){
-    const r = DATA.rows[e.rid];
-    if(!e.field){ h += '<div class="log"><b>' + esc(e.name) + '</b> ' + (e.val === "added" ? 'added ' + esc(rowName(r)) : 'removed a part') + ' · <span class="t">' + esc(ago(e.at)) + '</span></div>'; return; }
-    const isCur = r && (r.f[e.field] || "") === e.val;
-    h += '<div class="log"><b>' + esc(e.name) + '</b> changed <i>' + esc(label(r ? r.t : "", e.field)) + '</i> in ' + esc(rowName(r)) + ' · <span class="t">' + esc(ago(e.at)) + '</span>'
-      + '<details><summary>See the change</summary><div class="who">Before</div><pre>' + esc(e.old || "(empty)") + '</pre><div class="who">After</div><pre>' + esc(e.val || "(empty)") + '</pre>'
-      + (r ? '<button type="button" class="btn ghost" data-act="putback" data-i="' + i + '">Put back the "before" text</button>' : '') + (isCur ? '' : ' <span class="who">(changed again since)</span>') + '</details></div>';
-  });
-  h += '</section>';
+  else if(R.v === "cast"){
+    h += '<h2>Cast</h2><p class="secsub">Want a role? Tap it and put your name in.</p><div class="rows">';
+    rowsOf("cast").forEach(function(r){
+      const f = r.f || {}, open = EXP[r.id];
+      h += '<div class="rw"><button type="button" class="sum" data-act="exp" data-rid="' + r.id + '"><span class="mid"><b>' + esc(f.role || "Untitled") + '</b><div class="w">' + (f.who ? esc(f.who) : '<span class="a">Open, tap to take it</span>') + '</div></span><span class="chev">' + (open ? '▲' : '▼') + '</span></button>';
+      if(open) h += '<div class="body" style="padding-left:14px"><div class="ctop"><div style="flex:1"></div>' + ctrlHTML(r) + '</div>' + fieldHTML(r, "role", "Role") + fieldHTML(r, "who", label("cast", "who")) + fieldHTML(r, "notes", "Notes") + talkHTML(r) + '</div>';
+      h += '</div>';
+    });
+    h += '</div><button type="button" class="add" data-act="add" data-t="cast">+ Add a role</button>';
+  }
+
+  else if(R.v === "how"){
+    rowsOf("info").forEach(function(r){ h += '<div class="card">' + fieldHTML(r, "title", "", "title") + fieldHTML(r, "text", "", "text") + '</div>'; });
+  }
+
+  else {
+    h += '<h2>Recent changes</h2><p class="secsub">Every edit, newest first. Put back any version with one tap.</p>';
+    const log = (DATA.log || []).slice().reverse().slice(0, 40);
+    if(!log.length) h += '<p class="empty">No changes yet. This is the first draft, from the planning call on Nov 29.</p>';
+    log.forEach(function(e, i){
+      const r = DATA.rows[e.rid];
+      const link = r ? (r.t === "stage" ? '#stage/' + r.id : '#' + (r.t === "info" ? "how" : r.t === "song" ? "music" : "cast")) : '';
+      const nm = link ? '<a href="' + link + '" data-act="go" data-rid="' + (r ? r.id : '') + '">' + esc(rowName(r)) + '</a>' : esc(rowName(r));
+      if(!e.field){ h += '<div class="log"><b>' + esc(e.name) + '</b> ' + (e.val === "added" ? 'added ' + nm : 'removed a part') + ' · <span class="t">' + esc(ago(e.at)) + '</span></div>'; return; }
+      const isCur = r && (r.f[e.field] || "") === e.val;
+      h += '<div class="log"><b>' + esc(e.name) + '</b> changed <i>' + esc(label(r ? r.t : "", e.field)) + '</i> in ' + nm + ' · <span class="t">' + esc(ago(e.at)) + '</span>'
+        + '<details><summary>See the change</summary><div class="who">Before</div><pre>' + esc(e.old || "(empty)") + '</pre><div class="who">After</div><pre>' + esc(e.val || "(empty)") + '</pre>'
+        + (r ? '<button type="button" class="btn ghost" data-act="putback" data-i="' + i + '">Put back the "before" text</button>' : '') + (isCur ? '' : ' <span class="who">(changed again since)</span>') + '</details></div>';
+    });
+  }
   main.innerHTML = h;
   restoreDrafts(keep);
   if(ED){ const t = $("edt"); if(t && document.activeElement !== t && ED.focus){ t.focus(); t.setSelectionRange(t.value.length, t.value.length); ED.focus = false; } }
 }
+addEventListener("hashchange", function(){
+  if(ED && ED.text !== ED.base && !confirm("Drop your unsaved edit?")) return;
+  ED = null; paint(); window.scrollTo(0, 0);
+});
 /* a refresh never loses a half-written comment */
 function captureDrafts(){ const k = {}; document.querySelectorAll(".cmform textarea").forEach(function(t){ if(t.value) k[t.id] = t.value; }); const a = document.activeElement; return { k: k, focus: a && a.id }; }
 function restoreDrafts(s){ Object.keys(s.k).forEach(function(id){ const t = $(id); if(t) t.value = s.k[id]; }); if(s.focus && $(s.focus) && s.focus !== "edt") $(s.focus).focus(); }
@@ -306,6 +401,8 @@ document.addEventListener("click", function(ev){
       });
     return;
   }
+  if(act === "go"){ if(rid) EXP[rid] = true; return; }
+  if(act === "exp"){ EXP[rid] = !EXP[rid]; if(!EXP[rid] && ED && ED.rid === rid) ED = null; paint(); return; }
   if(act === "talk"){ OPEN[rid] = !OPEN[rid]; paint(); if(OPEN[rid]){ const t = $("cm-" + rid); if(t) t.focus(); } return; }
   if(act === "comment"){
     const t = $("cm-" + rid), v = (t.value || "").trim(); if(!v){ toast("Write something first."); return; }
@@ -319,7 +416,8 @@ document.addEventListener("click", function(ev){
     const t = b.dataset.t; b.disabled = true;
     post({ op: "sadd", t: t }).then(function(j){
       const first = FIELDS[t][0][0];
-      ED = { rid: j.id, f: first, base: "", text: "", msg: "", focus: true }; paint();
+      ED = { rid: j.id, f: first, base: "", text: "", msg: "", focus: true }; EXP[j.id] = true;
+      if(t === "stage" && location.hash !== "#stage/" + j.id){ history.pushState(null, "", "#stage/" + j.id); } paint();
       const el = document.querySelector('[data-fid="' + j.id + '.' + first + '"]'); if(el) el.scrollIntoView({ block: "center" });
     }).catch(function(err){ b.disabled = false; if(err.message !== "name") toast(err.message); });
     return;
