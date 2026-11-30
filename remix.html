@@ -159,7 +159,7 @@ details.dropped > summary{cursor:pointer;color:var(--muted);font-weight:600;font
 <div class="toast" id="toast"></div>
 <script src="admin-session.js"></script>
 <script>
-const BUILD = "2026-11-30T13:31:51Z";
+const BUILD = "2026-11-30T13:37:51Z";
 const SELF = document.currentScript ? document.currentScript.textContent : "";
 const EVENT = (/[?&]e=([0-9a-z-]+)/.exec(location.search) || [])[1] || "2026-12-31-gala";
 const API = "https://health-intake-api.vercel.app/api/save-functions?doc=gala&event=" + EVENT + "&part=script";
@@ -186,7 +186,7 @@ function ago(iso){
   if(m < 1) return "just now"; if(m < 60) return m + " min ago"; const h = Math.round(m / 60); if(h < 24) return h + " h ago";
   return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
-function rowsOf(t){ return Object.values((DATA && DATA.rows) || {}).filter(function(r){ return r.t === t; }).sort(function(a, b){ return a.n - b.n; }); }
+function rowsOf(t){ return Object.values((DATA && DATA.rows) || {}).filter(function(r){ return r.t === t && !r.gone; }).sort(function(a, b){ return a.n - b.n; }); }
 function rowName(r){ if(!r) return "a removed part"; const f = r.f || {}; return f.title || f.role || ({ stage: "a stage", song: "a song", cast: "a role", info: "the intro" })[r.t]; }
 function label(t, f){ const x = (FIELDS[t] || []).find(function(p){ return p[0] === f; }); return x ? (x[1] || "Text") : f; }
 
@@ -216,7 +216,7 @@ function paintMe(need){
   const n = name();
   $("me").className = "me" + (need && !n ? " need" : "");
   $("me").innerHTML = n
-    ? '<span>Editing as <b>' + esc(n) + '</b> · <button type="button" class="linkbtn" data-act="rename">change</button></span>' + (admin() ? '<span class="who">Admin: you can reorder and remove parts</span>' : '')
+    ? '<span>Editing as <b>' + esc(n) + '</b> · <button type="button" class="linkbtn" data-act="rename">change</button></span>' + (admin() ? '<span class="who">Admin</span>' : '')
     : '<label for="nm">Your name, so people know who changed what</label><input id="nm" maxlength="40" autocomplete="name" placeholder="Your name"><button type="button" class="btn" data-act="name-ok">OK</button>';
 }
 function fieldHTML(r, f, lab, cls){
@@ -235,9 +235,8 @@ function fieldHTML(r, f, lab, cls){
   return h + '</div>';
 }
 function ctrlHTML(r){
-  const mine = key(name()) && r.cby === key(name());
-  if(!admin() && !mine) return "";
-  return '<div class="ctrl">' + (admin() ? '<button type="button" data-act="move" data-dir="up" data-rid="' + r.id + '" aria-label="Move up">↑</button><button type="button" data-act="move" data-dir="down" data-rid="' + r.id + '" aria-label="Move down">↓</button>' : '')
+  /* Everyone can reorder and remove (Johnny, 2026-11-30). Removing is undone from Changes. */
+  return '<div class="ctrl"><button type="button" data-act="move" data-dir="up" data-rid="' + r.id + '" aria-label="Move earlier">↑</button><button type="button" data-act="move" data-dir="down" data-rid="' + r.id + '" aria-label="Move later">↓</button>'
     + '<button type="button" data-act="del" data-rid="' + r.id + '">' + (DEL === r.id ? 'Tap again to remove' : 'Remove') + '</button></div>';
 }
 let DEL = "";
@@ -348,9 +347,12 @@ function paint(){
     if(!log.length) h += '<p class="empty">No changes yet. This is the first draft, from the planning call on Nov 29.</p>';
     log.forEach(function(e, i){
       const r = DATA.rows[e.rid];
-      const link = r ? (r.t === "stage" ? '#stage/' + r.id : '#' + (r.t === "info" ? "how" : r.t === "song" ? "music" : "cast")) : '';
+      const link = r && !r.gone ? (r.t === "stage" ? '#stage/' + r.id : '#' + (r.t === "info" ? "how" : r.t === "song" ? "music" : "cast")) : '';
       const nm = link ? '<a href="' + link + '" data-act="go" data-rid="' + (r ? r.id : '') + '">' + esc(rowName(r)) + '</a>' : esc(rowName(r));
-      if(!e.field){ h += '<div class="log"><b>' + esc(e.name) + '</b> ' + (e.val === "added" ? 'added ' + nm : 'removed a part') + ' · <span class="t">' + esc(ago(e.at)) + '</span></div>'; return; }
+      if(!e.field){
+        const what = e.val === "added" ? 'added ' + nm : e.val === "removed" ? 'removed ' + esc(rowName(r)) : e.val === "restored" ? 'brought back ' + nm : esc(e.val || "changed") + ' ' + nm;
+        h += '<div class="log"><b>' + esc(e.name) + '</b> ' + what + ' · <span class="t">' + esc(ago(e.at)) + '</span>'
+          + (e.val === "removed" && r && r.gone ? ' <button type="button" class="btn ghost" style="padding:4px 12px;font-size:13px" data-act="restore" data-rid="' + r.id + '">Bring it back</button>' : '') + '</div>'; return; }
       const isCur = r && (r.f[e.field] || "") === e.val;
       h += '<div class="log"><b>' + esc(e.name) + '</b> changed <i>' + esc(label(r ? r.t : "", e.field)) + '</i> in ' + nm + ' · <span class="t">' + esc(ago(e.at)) + '</span>'
         + '<details><summary>See the change</summary><div class="who">Before</div><pre>' + esc(e.old || "(empty)") + '</pre><div class="who">After</div><pre>' + esc(e.val || "(empty)") + '</pre>'
@@ -426,9 +428,10 @@ document.addEventListener("click", function(ev){
   }
   if(act === "del"){
     if(DEL !== rid){ DEL = rid; paint(); return; }
-    DEL = ""; post({ op: "sdel", rid: rid }).then(function(){ paint(); toast("Removed. It's listed in Recent changes."); }).catch(function(err){ paint(); if(err.message !== "name") toast(err.message); });
+    DEL = ""; post({ op: "sdel", rid: rid }).then(function(){ paint(); toast("Removed. Changes has a button to bring it back."); }).catch(function(err){ paint(); if(err.message !== "name") toast(err.message); });
     return;
   }
+  if(act === "restore"){ post({ op: "srestore", rid: rid }).then(function(){ paint(); toast("It's back."); }).catch(function(err){ if(err.message !== "name") toast(err.message); }); return; }
   if(act === "move"){ post({ op: "smove", rid: rid, dir: b.dataset.dir }).then(paint).catch(function(err){ if(err.message !== "name") toast(err.message); }); return; }
   if(act === "putback"){
     const e = (DATA.log || []).slice().reverse().slice(0, 40)[+b.dataset.i]; const r = e && DATA.rows[e.rid]; if(!r) return;
