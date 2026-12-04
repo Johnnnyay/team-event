@@ -138,6 +138,34 @@ nav.tabs a.on{background:var(--btn);color:var(--btn-ink)}
 .cg .ppl2{font-size:13px;color:var(--muted);margin-top:2px}
 .cg .ed{grid-column:1 / -1}
 .tools .lite{background:none;color:var(--muted);padding:5px 6px;font-weight:600}
+/* The show = two long boxes side by side (Johnny, Dec 4): the story and lines on the left, songs,
+   dance, cast and sign-ups on the right, one row per stage so they line up */
+body.wide .wrap{max-width:1180px}
+.two{display:grid;grid-template-columns:1.15fr 1fr;column-gap:14px;row-gap:0}
+.two .hd{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:0 4px 8px}
+.two .c{background:var(--card);border:1px solid var(--line);border-top:0;padding:14px 16px;font-size:14.5px;line-height:1.5;min-width:0}
+.two .c.first{border-top:1px solid var(--line);border-radius:16px 16px 0 0}
+.two .c.last{border-radius:0 0 16px 16px}
+.two .c.first.last{border-radius:16px}
+.two .st-t{display:flex;gap:10px;align-items:baseline;margin-bottom:6px}
+.two .st-t .n{flex:0 0 24px;height:24px;border-radius:50%;background:var(--accent);color:#1B1408;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+.two .st-t b{font-size:16px;cursor:text}
+.two .st-t .len{color:var(--muted);font-size:13px;cursor:text}
+.two .v{cursor:text;border-radius:6px;margin:0 -6px 6px;padding:2px 6px;color:var(--ink-2);overflow-wrap:anywhere}
+.two .v:hover{background:var(--card-2)}
+.two .v p{margin:0 0 6px} .two .v p:last-child{margin:0}
+.two .v.lines{border-left:3px solid var(--accent);border-radius:0 6px 6px 0;padding-left:10px;margin-left:0;color:var(--ink)}
+.two .k{font-size:12px;font-weight:700;color:var(--muted);margin-top:4px}
+.two .song{border-top:1px solid var(--line);padding:7px 0 6px}
+.two .song:first-of-type{border-top:0;padding-top:0}
+.two .song .ppl{margin-top:4px}
+.two .mini{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:8px;font-size:12.5px}
+.two .mini button{background:none;border:0;padding:0;color:var(--muted);font-weight:600;text-decoration:underline}
+.two .ed{margin:4px 0 8px}
+@media (max-width:820px){
+  .two{grid-template-columns:1fr} .two .hd.r{display:none}
+  .two .c{border-radius:0} .two .c.L{border-top:1px solid var(--line);border-radius:16px 16px 0 0;margin-top:12px} .two .c.R{border-radius:0 0 16px 16px;background:var(--card-2)}
+}
 @media (max-width:520px){ .cg{grid-template-columns:1fr;gap:1px} .cg .v{margin-bottom:7px} }
 .addbtn{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:10px 14px;color:var(--accent-ink);font-weight:600;font-size:14px}
 @media (max-width:520px){ .vr{flex-wrap:wrap} .vr .mid{flex-basis:100%} }
@@ -156,7 +184,7 @@ nav.tabs a.on{background:var(--btn);color:var(--btn-ink)}
 <div id="upd" hidden><span id="updt"></span><button type="button" class="btn" id="updgo">Reload</button></div>
 <div class="toast" id="toast"></div>
 <script>
-const BUILD = "2026-12-04T05:22:32Z";
+const BUILD = "2026-12-04T13:25:15Z";
 const SELF = document.currentScript ? document.currentScript.textContent : "";
 const EVENT = (/[?&]e=([0-9a-z-]+)/.exec(location.search) || [])[1] || "2026-12-31-gala";
 const API = "https://health-intake-api.vercel.app/api/save-functions?doc=gala&event=" + EVENT + "&part=script";
@@ -247,23 +275,7 @@ function paintShow(){
   const info = {}; rows("info").forEach(function(r){ info[r.id] = r; });
   let h = textCard(info.rinfohow);
 
-  h += '<h2>The show, in order</h2><div class="show">';
-  const st = rows("stage");
-  st.forEach(function(r, i){
-    const f = r.f || {}, open = OPEN === r.id, nc = ((DATA.comments || {})[r.id] || []).length;
-    h += '<div class="st' + (open ? ' open' : '') + '" id="s-' + r.id + '"><button type="button" class="sum" data-act="open" data-rid="' + r.id + '"><span class="n">' + (i + 1) + '</span>'
-      + '<span class="mid"><b>' + esc(f.title || "Untitled") + '</b><span>🎵 ' + esc(f.song || "No song yet") + (f.length ? ' · ' + esc(f.length) : '') + (nc ? ' · 💬 ' + nc : '') + '</span></span><span class="chev">' + (open ? '▲' : '▼') + '</span></button>';
-    if(open){
-      const t = talk(r);
-      h += '<div class="body">' + compact(r)
-        + '<div class="tools">' + t.btn + addLinks(r) + '<span class="sp"></span>'
-        + (i > 0 ? '<button type="button" data-act="move" data-dir="up" data-rid="' + r.id + '">↑ Earlier</button>' : '')
-        + (i < st.length - 1 ? '<button type="button" data-act="move" data-dir="down" data-rid="' + r.id + '">↓ Later</button>' : '')
-        + '<button type="button" data-act="del" data-rid="' + r.id + '">' + (DEL === r.id ? 'Tap again to remove' : 'Remove') + '</button></div>' + t.list + '</div>';
-    }
-    h += '</div>';
-  });
-  h += '</div><button type="button" class="add" data-act="add">+ Add a stage</button>';
+  h += '<h2>The show, in order</h2>' + twoBoxes() + '<button type="button" class="add" data-act="add">+ Add a stage</button>';
 
   h += textCard(info.rinfocast);
 
@@ -311,6 +323,46 @@ function compact(r){
   });
   return h + '</div>';
 }
+function vcell(r, k, cls){
+  const v = (r.f || {})[k] || "";
+  if(ED && ED.rid === r.id && ED.f === k) return edBox();
+  if(!v) return "";
+  return (cls === "k" ? '<div class="k">' + SHORT[k] + '</div>' : '') + '<div class="v' + (k === "lines" ? ' lines' : '') + '" data-act="edit" data-rid="' + r.id + '" data-f="' + k + '" title="Tap to edit">' + paras(v) + '</div>';
+}
+function twoBoxes(){
+  const st = rows("stage");
+  let h = '<div class="two"><div class="hd">📖 The story and lines</div><div class="hd r">🎵 Songs, dance and who\'s doing what</div>';
+  st.forEach(function(r, i){
+    const f = r.f || {}, pos = (i === 0 ? ' first' : '') + (i === st.length - 1 ? ' last' : ''), t = talk(r);
+    const mine = ED && ED.rid === r.id;
+    /* left: the story */
+    h += '<div class="c L' + pos + '" id="s-' + r.id + '"><div class="st-t"><span class="n">' + (i + 1) + '</span>'
+      + '<b data-act="edit" data-rid="' + r.id + '" data-f="title">' + esc(f.title || "Untitled") + '</b>'
+      + '<span class="len" data-act="edit" data-rid="' + r.id + '" data-f="length">' + esc(f.length || "+ length") + '</span></div>'
+      + (mine && (ED.f === "title" || ED.f === "length") ? edBox() : '')
+      + vcell(r, "scene") + vcell(r, "lines")
+      + (!f.scene && !(mine && ED.f === "scene") ? '<div class="mini"><button type="button" data-act="edit" data-rid="' + r.id + '" data-f="scene">+ What happens</button></div>' : '')
+      + (!f.lines && !(mine && ED.f === "lines") ? '<div class="mini"><button type="button" data-act="edit" data-rid="' + r.id + '" data-f="lines">+ Lines</button></div>' : '')
+      + '</div>';
+    /* right: songs with sign-ups, cast, screen, notes */
+    h += '<div class="c R' + pos + '">';
+    const S = rows("songopt").filter(function(o){ return o.f.stage === r.id; });
+    S.forEach(function(o){
+      const link = o.f.link || ytSearch((o.f.title || "") + " " + (o.f.artist || ""));
+      h += '<div class="song"><b>🎵 ' + esc(o.f.title) + '</b>' + (o.f.artist ? ' <span style="color:var(--muted);font-size:13px">' + esc(o.f.artist) + '</span>' : '')
+        + ' <a href="' + esc(link) + '" target="_blank" rel="noopener" style="font-size:12.5px;font-weight:600">▶ listen</a>'
+        + signLine(o, "sing") + (DANCE_SONGS.some(function(d){ return norm(o.f.title).indexOf(norm(d)) === 0; }) && !/^everyone/i.test(o.f.part || "") ? signLine(o, "dance") : '') + '</div>';
+    });
+    if(!S.length) h += vcell(r, "song", "k");
+    h += vcell(r, "cast", "k") + vcell(r, "screen", "k") + vcell(r, "notes", "k");
+    h += '<div class="mini">' + t.btn.replace('<button ', '<button style="text-decoration:none" ')
+      + ["cast", "screen", "notes"].filter(function(k){ return !f[k] && !(mine && ED.f === k); }).map(function(k){ return '<button type="button" data-act="edit" data-rid="' + r.id + '" data-f="' + k + '">+ ' + SHORT[k] + '</button>'; }).join("")
+      + (i > 0 ? '<button type="button" data-act="move" data-dir="up" data-rid="' + r.id + '">↑ earlier</button>' : '')
+      + (i < st.length - 1 ? '<button type="button" data-act="move" data-dir="down" data-rid="' + r.id + '">↓ later</button>' : '')
+      + '<button type="button" data-act="del" data-rid="' + r.id + '">' + (DEL === r.id ? 'tap again to remove' : 'remove stage') + '</button></div>' + t.list + '</div>';
+  });
+  return h + '</div>';
+}
 function addLinks(r){
   const f = r.f || {};
   let h = '<button type="button" class="lite" data-act="edit" data-rid="' + r.id + '" data-f="title">Rename</button>'
@@ -338,6 +390,7 @@ function view(){ const m = /^#(show|songs|dances)$/.exec(location.hash || ""); r
 function paint(){
   const v = view();
   document.querySelectorAll("#tabs a").forEach(function(a){ a.classList.toggle("on", a.dataset.v === v); });
+  document.body.classList.toggle("wide", v === "show");
   if(v === "show" || !DATA) return paintShow();
   paintMe(false);
   $("main").innerHTML = v === "songs" ? songsHTML() : dancesHTML();
@@ -381,6 +434,7 @@ function songsHTML(){
   return h;
 }
 /* Johnny's order from the Dec 3 call: 1 is a must, then down the list if people have the time and energy */
+const DANCE_SONGS = ["We're All in This Together", "Uptown Funk", "Can't Stop the Feeling!", "Stronger", "Lose My Mind"];
 const DORDER = [
   ["We're All in This Together", "1 · Must have. Everyone dances, and the original High School Musical dance is easy enough."],
   ["Uptown Funk", "2 · The music video dance, ideally."],
