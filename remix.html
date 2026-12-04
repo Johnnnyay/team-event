@@ -128,8 +128,17 @@ nav.tabs a.on{background:var(--btn);color:var(--btn-ink)}
 .addnm{background:none;border:0;color:var(--muted);font-size:12.5px;text-decoration:underline;padding:0 2px}
 .part{margin-top:5px;font-weight:700;color:var(--accent-ink);font-size:13.5px}
 .rank{color:var(--muted);font-size:13.5px;margin:-6px 0 8px}
-.who-st{padding:8px 0 4px;font-size:14px}
-.who-st div{margin:2px 0}
+/* compact stage body (Johnny, Dec 4: "too much space and too much useless details") */
+.cg{display:grid;grid-template-columns:62px 1fr;gap:7px 12px;font-size:14.5px;line-height:1.45;margin-bottom:8px}
+.cg .k{font-size:12px;font-weight:700;color:var(--muted);padding-top:2px}
+.cg .v{cursor:text;border-radius:6px;margin:-2px -6px;padding:2px 6px;color:var(--ink-2);overflow-wrap:anywhere}
+.cg .v:hover{background:var(--card-2)}
+.cg .v p{margin:0 0 5px} .cg .v p:last-child{margin:0}
+.cg .v.lines{border-left:3px solid var(--accent);border-radius:0 6px 6px 0;padding-left:9px;margin-left:0}
+.cg .ppl2{font-size:13px;color:var(--muted);margin-top:2px}
+.cg .ed{grid-column:1 / -1}
+.tools .lite{background:none;color:var(--muted);padding:5px 6px;font-weight:600}
+@media (max-width:520px){ .cg{grid-template-columns:1fr;gap:1px} .cg .v{margin-bottom:7px} }
 .addbtn{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:10px 14px;color:var(--accent-ink);font-weight:600;font-size:14px}
 @media (max-width:520px){ .vr{flex-wrap:wrap} .vr .mid{flex-basis:100%} }
 #upd{position:fixed;left:16px;right:16px;bottom:16px;z-index:60;background:var(--card);border:1px solid var(--line-2);border-radius:14px;padding:12px 14px;box-shadow:var(--shadow);display:flex;gap:10px;align-items:center;justify-content:space-between}
@@ -147,7 +156,7 @@ nav.tabs a.on{background:var(--btn);color:var(--btn-ink)}
 <div id="upd" hidden><span id="updt"></span><button type="button" class="btn" id="updgo">Reload</button></div>
 <div class="toast" id="toast"></div>
 <script>
-const BUILD = "2026-12-04T05:03:16Z";
+const BUILD = "2026-12-04T05:21:33Z";
 const SELF = document.currentScript ? document.currentScript.textContent : "";
 const EVENT = (/[?&]e=([0-9a-z-]+)/.exec(location.search) || [])[1] || "2026-12-31-gala";
 const API = "https://health-intake-api.vercel.app/api/save-functions?doc=gala&event=" + EVENT + "&part=script";
@@ -156,6 +165,8 @@ document.getElementById("back").href = "./#" + EVENT;
 /* the fields of one stage, in reading order */
 const STAGE = [["scene", "What happens on stage"], ["lines", "Lines (in the video)"], ["screen", "On the big screen"],
   ["song", "🎵 Song"], ["cast", "🎭 Who's on stage"], ["length", "Length"], ["notes", "Notes"]];
+/* short labels for the compact stage view */
+const SHORT = { scene: "On stage", lines: "Lines", screen: "Screen", song: "Song", cast: "Cast", notes: "Notes", title: "Name", length: "Length" };
 const LABEL = { title: "Name", text: "Text", singers: "Singers", dancers: "Dancers" }; STAGE.forEach(function(p){ LABEL[p[0]] = p[1]; });
 let DATA = null, ERR = "", ED = null, OPEN = "", TALK = {}, BUSY = false, DEL = "";
 const $ = function(id){ return document.getElementById(id); };
@@ -241,11 +252,11 @@ function paintShow(){
   st.forEach(function(r, i){
     const f = r.f || {}, open = OPEN === r.id, nc = ((DATA.comments || {})[r.id] || []).length;
     h += '<div class="st' + (open ? ' open' : '') + '" id="s-' + r.id + '"><button type="button" class="sum" data-act="open" data-rid="' + r.id + '"><span class="n">' + (i + 1) + '</span>'
-      + '<span class="mid"><b>' + esc(f.title || "Untitled") + '</b><span>🎵 ' + esc(f.song || "No song yet") + (nc ? ' · 💬 ' + nc : '') + '</span></span><span class="chev">' + (open ? '▲' : '▼') + '</span></button>';
+      + '<span class="mid"><b>' + esc(f.title || "Untitled") + '</b><span>🎵 ' + esc(f.song || "No song yet") + (f.length ? ' · ' + esc(f.length) : '') + (nc ? ' · 💬 ' + nc : '') + '</span></span><span class="chev">' + (open ? '▲' : '▼') + '</span></button>';
     if(open){
       const t = talk(r);
-      h += '<div class="body">' + field(r, "title", "Stage name") + STAGE.map(function(p){ return field(r, p[0], p[1], p[0]) + (p[0] === "song" ? stageWho(r) : ""); }).join("")
-        + '<div class="tools">' + t.btn + '<span class="sp"></span>'
+      h += '<div class="body">' + compact(r)
+        + '<div class="tools">' + t.btn + addLinks(r) + '<span class="sp"></span>'
         + (i > 0 ? '<button type="button" data-act="move" data-dir="up" data-rid="' + r.id + '">↑ Earlier</button>' : '')
         + (i < st.length - 1 ? '<button type="button" data-act="move" data-dir="down" data-rid="' + r.id + '">↓ Later</button>' : '')
         + '<button type="button" data-act="del" data-rid="' + r.id + '">' + (DEL === r.id ? 'Tap again to remove' : 'Remove') + '</button></div>' + t.list + '</div>';
@@ -277,15 +288,35 @@ function paintShow(){
 }
 let CHG = false;
 function names(r, list){ const o = (r && r[list]) || {}; return Object.keys(o).map(function(k){ return o[k]; }); }
-function stageWho(st){
-  const L = rows("songopt").filter(function(r){ return r.f.stage === st.id; });
-  if(!L.length) return "";
-  let h = '<div class="fld who-st"><div class="lab">🎤 Singers and 💃 dancers <a href="#songs" style="font-weight:600">sign up</a></div>';
-  L.forEach(function(r){
-    const sg = r.f.part || names(r, "sing").join(", ") || "nobody yet", dn = names(r, "dance");
-    h += '<div><b>' + esc(r.f.title) + '</b>: 🎤 ' + esc(sg) + (dn.length ? ' · 💃 ' + esc(dn.join(", ")) : '') + '</div>';
+/* one stage, opened: label + text rows, tap the text to edit; empty fields hide behind "+ Notes" etc. */
+function paras(v){ return v.split(/\n\s*\n/).map(function(x){ return '<p>' + esc(x).replace(/\n/g, "<br>") + '</p>'; }).join(""); }
+function edBox(){
+  return '<div class="ed">' + (ED.msg ? '<div class="msg">' + esc(ED.msg) + '</div>' : '') + '<div class="lab" style="font-size:12px;font-weight:700;color:var(--muted)">' + esc(SHORT[ED.f] || ED.f) + '</div>'
+    + '<textarea id="edt" rows="' + Math.min(14, Math.max(2, (ED.text.match(/\n/g) || []).length + 2)) + '">' + esc(ED.text) + '</textarea>'
+    + '<div class="row"><button type="button" class="btn" data-act="save">Save</button><button type="button" class="btn ghost" data-act="cancel">Cancel</button></div></div>';
+}
+function compact(r){
+  const f = r.f || {}, mine = ED && ED.rid === r.id;
+  let h = '<div class="cg">';
+  if(mine && (ED.f === "title" || ED.f === "length")) h += edBox();
+  ["scene", "lines", "screen", "song", "cast", "notes"].forEach(function(k){
+    if(mine && ED.f === k){ h += edBox(); return; }
+    if(!f[k]) return;
+    h += '<div class="k">' + SHORT[k] + '</div><div class="v' + (k === "lines" ? ' lines' : '') + '" data-act="edit" data-rid="' + r.id + '" data-f="' + k + '" title="Tap to edit">' + paras(f[k]);
+    if(k === "song") rows("songopt").filter(function(o){ return o.f.stage === r.id; }).forEach(function(o){
+      const dn = names(o, "dance");
+      h += '<div class="ppl2">🎤 ' + esc(o.f.title) + ': ' + esc(o.f.part || names(o, "sing").join(", ") || "nobody yet") + (dn.length ? ' · 💃 ' + esc(dn.join(", ")) : '') + '</div>';
+    });
+    h += '</div>';
   });
   return h + '</div>';
+}
+function addLinks(r){
+  const f = r.f || {};
+  let h = '<button type="button" class="lite" data-act="edit" data-rid="' + r.id + '" data-f="title">Rename</button>'
+    + '<button type="button" class="lite" data-act="edit" data-rid="' + r.id + '" data-f="length">' + (f.length ? 'Length' : '+ Length') + '</button>';
+  ["scene", "lines", "screen", "song", "cast", "notes"].forEach(function(k){ if(!f[k]) h += '<button type="button" class="lite" data-act="edit" data-rid="' + r.id + '" data-f="' + k + '">+ ' + SHORT[k] + '</button>'; });
+  return h;
 }
 function norm(t){ return String(t || "").toLowerCase().replace(/[’']/g, "").replace(/[^a-z0-9]+/g, " ").trim(); }
 /* one sign-up line: names with an x (anyone can take a name off), I'm in, and + add someone */
