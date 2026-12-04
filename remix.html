@@ -156,6 +156,8 @@ body.wide .wrap{max-width:1180px}
 .two .v p{margin:0 0 6px} .two .v p:last-child{margin:0}
 .two .v.lines{border-left:3px solid var(--accent);border-radius:0 6px 6px 0;padding-left:10px;margin-left:0;color:var(--ink)}
 .two .k{font-size:12px;font-weight:700;color:var(--muted);margin-top:4px}
+.two .v[data-f=screen],.two .v[data-f=notes]{font-size:13px;line-height:1.45;color:var(--muted)}
+.two .v[data-f=screen] p,.two .v[data-f=notes] p{margin:0 0 3px}
 .two .song{border-top:1px solid var(--line);padding:7px 0 6px}
 .two .song:first-of-type{border-top:0;padding-top:0}
 .two .song .ppl{margin-top:4px}
@@ -184,7 +186,7 @@ body.wide .wrap{max-width:1180px}
 <div id="upd" hidden><span id="updt"></span><button type="button" class="btn" id="updgo">Reload</button></div>
 <div class="toast" id="toast"></div>
 <script>
-const BUILD = "2026-12-04T13:25:15Z";
+const BUILD = "2026-12-04T13:29:41Z";
 const SELF = document.currentScript ? document.currentScript.textContent : "";
 const EVENT = (/[?&]e=([0-9a-z-]+)/.exec(location.search) || [])[1] || "2026-12-31-gala";
 const API = "https://health-intake-api.vercel.app/api/save-functions?doc=gala&event=" + EVENT + "&part=script";
