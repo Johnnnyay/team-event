@@ -15,14 +15,13 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <style>
 /* Song remix run of show (team.unityhyventures.com/remix.html), linked from the gala board.
-   Johnny, 2026-11-30: tabs, a swimlane and separate music and cast tables were too many moving
-   pieces, "make it simple to understand and navigate". So: one page read top to bottom. How it
-   works, the show as a numbered list (tap a stage to open it in place: what happens, lines, screen,
-   song, singers, dancers, who), then Cast and Song ideas as plain text. Anyone with a name edits
-   anything; every change is listed at the bottom and can be undone. Later 11-30: separate tabs for
-   the song and dance votes after all. Dec 3, after the song call: those tabs became sign-up sheets
-   (Songs: who sings each final song; Dances: Johnny's must-have order and who dances). Data: gala JSON doc.script via
-   save-functions?doc=gala&part=script (lib/gala.js). */
+   Johnny, 2026-12-10, after the song and dance call: one page, three columns per stage.
+   1. the play and its lines (tap to edit), 2. each song as a card with singer sign-up and who sings
+   which line, 3. dancer sign-up with the dance videos. Everything else (tabs, how it works, cast and
+   "not using" cards, screen and notes, comments, stage tools) was removed: "remove all other
+   unnecessary stuff". Screen and notes still live in the data for the video makers.
+   Data: gala JSON doc.script via save-functions?doc=gala&part=script (api-work lib/gala.js).
+   "Who sings which line" is the songopt field `part`. */
 :root{
   --bg:#F4F5F6; --card:#FFFFFF; --card-2:#F7F8F9; --line:rgba(19,21,23,.09); --line-2:rgba(19,21,23,.16);
   --ink:#131517; --ink-2:#3B3F44; --muted:#737980; --chip:#EBEDEF; --accent:#B08445; --accent-ink:#8A6230;
@@ -39,146 +38,99 @@ html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 a{color:var(--accent-ink)}
 button{font:inherit;color:inherit;cursor:pointer}
-.wrap{max-width:720px;margin:0 auto;padding:18px 16px 60px}
+.wrap{max-width:1280px;margin:0 auto;padding:18px 16px 60px}
 .back{display:inline-block;font-size:14px;color:var(--muted);text-decoration:none;margin-bottom:12px}
 h1{font-size:26px;line-height:1.2;margin:0 0 4px}
 .sub{color:var(--muted);margin:0 0 14px;font-size:14px}
-.me{font-size:14px;color:var(--ink-2);margin-bottom:18px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.me input{font:inherit;padding:7px 12px;border:1px solid var(--line-2);border-radius:10px;background:var(--card);color:var(--ink);flex:1 1 150px;min-width:0}
+.me{font-size:14px;color:var(--ink-2);margin-bottom:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.me input{font:inherit;padding:7px 12px;border:1px solid var(--line-2);border-radius:10px;background:var(--card);color:var(--ink);flex:0 1 260px;min-width:0}
 .me.need{background:var(--amber-bg);border-radius:12px;padding:10px 12px}
 .btn{background:var(--btn);color:var(--btn-ink);border:0;border-radius:999px;padding:8px 16px;font-weight:600}
 .btn.ghost{background:var(--chip);color:var(--ink)}
 .linkbtn{background:none;border:0;padding:0;color:var(--accent-ink);font-weight:600;text-decoration:underline;text-underline-offset:2px}
-h2{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:26px 0 10px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:var(--shadow)}
-/* the show */
-.show{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
-.st{border-top:1px solid var(--line)}
-.st:first-child{border-top:0}
-.st > button.sum{display:flex;width:100%;gap:12px;align-items:center;text-align:left;background:none;border:0;padding:13px 16px}
-.st > button.sum:hover{background:var(--card-2)}
-.st .n{flex:0 0 30px;height:30px;border-radius:50%;background:var(--chip);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px}
-.st.open .n{background:var(--accent);color:#1B1408}
-.st .mid{flex:1;min-width:0}
-.st .mid b{display:block;font-size:16px;line-height:1.3}
-.st .mid span{display:block;font-size:13.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.st .chev{color:var(--muted);font-size:12px}
-.st .body{padding:2px 16px 14px 58px}
-@media (max-width:520px){ .st .body{padding-left:16px} }
-.fld{margin:0 0 12px}
-.fld .lab{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:1px}
-.fld .val{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink-2)}
-.fld .val.empty{color:var(--muted);font-style:italic}
-.fld.lines .val{border-left:3px solid var(--accent);padding-left:10px}
-.pen{background:none;border:0;padding:2px 6px;border-radius:6px;color:var(--accent-ink);font-size:13px}
-.pen:hover{background:var(--glow)}
-.who{font-size:11.5px;color:var(--muted);font-weight:500}
-.ed textarea{width:100%;font:inherit;color:var(--ink);background:var(--card-2);border:1.5px solid var(--accent);border-radius:10px;padding:9px 11px;resize:vertical}
-.ed .row{display:flex;gap:8px;margin-top:6px}
-.ed .msg{font-size:13px;color:var(--amber);background:var(--amber-bg);border-radius:8px;padding:8px 10px;margin-bottom:6px;white-space:pre-wrap}
-.tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line);padding-top:10px;margin-top:4px}
-.tools button{background:var(--chip);border:0;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600}
-.tools .sp{flex:1}
-.cm{font-size:14px;padding:6px 0;border-bottom:1px dashed var(--line)}
-.cm .t{color:var(--muted);font-size:12px;margin-left:6px}
-.cm .x{background:none;border:0;color:var(--muted);font-size:12px;text-decoration:underline;padding:0 0 0 6px}
-.cmform{display:flex;gap:8px;margin-top:8px}
-.cmform textarea{flex:1;font:inherit;font-size:14px;color:var(--ink);background:var(--card-2);border:1px solid var(--line-2);border-radius:10px;padding:7px 10px;resize:vertical;min-height:38px}
-.add{width:100%;margin-top:10px;background:none;border:1.5px dashed var(--line-2);border-radius:14px;padding:11px;color:var(--ink-2);font-weight:600}
-details.changes{margin-top:30px}
-details.changes > summary{cursor:pointer;color:var(--muted);font-size:14px;font-weight:600}
-.log{font-size:14px;padding:8px 0;border-bottom:1px solid var(--line)}
-.log .t{color:var(--muted);font-size:12px}
-.log pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 Inter,sans-serif;background:var(--card-2);border-radius:8px;padding:8px 10px;margin:6px 0;color:var(--ink-2)}
-.log summary{cursor:pointer;color:var(--accent-ink);font-size:13px}
 .empty{color:var(--muted)}
-.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--btn);color:var(--btn-ink);padding:10px 16px;border-radius:12px;font-size:14px;z-index:50;max-width:92vw;opacity:0;pointer-events:none;transition:opacity .2s}
-.toast.on{opacity:1}
-footer{color:var(--muted);font-size:12px;margin-top:30px}
-.ver.old{color:var(--amber)}
-#upd[hidden]{display:none}
-/* three pages: the show, song vote, dance vote (Johnny, 2026-11-30) */
-nav.tabs{display:flex;gap:6px;margin:0 0 16px;border-bottom:1px solid var(--line);padding-bottom:12px;flex-wrap:wrap}
-nav.tabs a{text-decoration:none;font-weight:600;font-size:14.5px;color:var(--ink-2);background:var(--chip);border-radius:999px;padding:8px 15px}
-nav.tabs a.on{background:var(--btn);color:var(--btn-ink)}
-.ask{background:var(--glow);border:1.5px solid var(--accent);border-radius:14px;padding:12px 14px;font-size:14.5px;margin-bottom:6px}
-.vl{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
-.vr{display:flex;gap:10px;align-items:center;padding:11px 14px;border-top:1px solid var(--line)}
-.vr:first-child{border-top:0}
-.vr .mid{flex:1;min-width:0}
-.vr .mid b{font-weight:600}
-.vr .mid .a{color:var(--muted);font-size:13.5px}
-.vr .mid .w{font-size:12.5px;color:var(--muted);margin-top:1px}
-.vr .mid .w .cur{color:var(--accent-ink);font-weight:700}
-.vr .mid .note{font-size:13px;color:var(--ink-2);margin-top:3px;line-height:1.45}
-.vr .mid .names{font-size:12.5px;color:var(--ink-2);margin-top:2px}
-.vr .go{flex-shrink:0;text-decoration:none;font-weight:600;font-size:13.5px;background:var(--chip);color:var(--ink);border-radius:999px;padding:6px 12px;white-space:nowrap}
-.vote{flex-shrink:0;border:1.5px solid var(--line-2);background:none;border-radius:999px;padding:5px 11px;font-weight:700;font-size:13.5px;white-space:nowrap}
-.vote.on{background:var(--accent);border-color:var(--accent);color:#1B1408}
-.vr .rm{background:none;border:0;color:var(--muted);font-size:12px;text-decoration:underline;padding:0}
-.addf{display:grid;gap:8px;padding:12px 14px;border-top:1px solid var(--line);background:var(--card-2)}
-.addf input,.addf select{font:inherit;padding:8px 11px;border:1px solid var(--line-2);border-radius:10px;background:var(--card);color:var(--ink);width:100%}
-.addf .row{display:flex;gap:8px}
-.ppl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:7px;font-size:13.5px}
-.ppl .k{color:var(--muted);font-size:12.5px;font-weight:600;margin-right:2px}
+/* the to-do box at the top */
+.due{background:var(--glow);border:1.5px solid var(--accent);border-radius:14px;padding:12px 16px;margin-bottom:18px;max-width:900px}
+.due b.t{display:block;font-size:15px;margin-bottom:4px}
+.due .v{white-space:pre-wrap;cursor:text;font-size:14.5px;color:var(--ink-2);border-radius:6px;margin:0 -6px;padding:2px 6px}
+.due .v:hover{background:rgba(255,255,255,.35)}
+/* three columns, one row per stage */
+.grid{display:grid;grid-template-columns:1.25fr 1fr .85fr;column-gap:12px}
+.hd{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:0 4px 8px}
+.c{background:var(--card);border:1px solid var(--line);border-top:0;padding:14px 16px;font-size:14.5px;line-height:1.5;min-width:0}
+.c.first{border-top:1px solid var(--line);border-radius:16px 16px 0 0}
+.c.last{border-radius:0 0 16px 16px}
+.mh{display:none;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.st-t{display:flex;gap:10px;align-items:baseline;margin-bottom:6px}
+.st-t .n{flex:0 0 24px;height:24px;border-radius:50%;background:var(--accent);color:#1B1408;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+.st-t b{font-size:16px;cursor:text}
+.v{cursor:text;border-radius:6px;margin:0 -6px 6px;padding:2px 6px;color:var(--ink-2);overflow-wrap:anywhere}
+.v:hover{background:var(--card-2)}
+.v p{margin:0 0 6px} .v p:last-child{margin:0}
+.v.lines{border-left:3px solid var(--accent);border-radius:0 6px 6px 0;padding-left:10px;margin-left:0;color:var(--ink)}
+.v.small{font-size:13px;color:var(--muted)}
+.k{font-size:12px;font-weight:700;color:var(--muted);margin-top:6px}
+.mini{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:13px}
+.mini button{background:none;border:0;padding:0;color:var(--accent-ink);font-weight:600;text-decoration:underline;text-underline-offset:2px}
+/* a song card */
+.song{background:var(--card-2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.song .top{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.song .top b{font-size:15px}
+.song .top .a{color:var(--muted);font-size:13px}
+.song .links{display:flex;gap:10px;font-size:12.5px;font-weight:600;margin:2px 0 4px}
+.song .note{font-size:13px;color:var(--muted);margin-bottom:2px}
+.song .v.part{background:var(--card);border:1px dashed var(--line-2);margin:6px 0 0;padding:6px 9px;white-space:pre-wrap;font-size:13.5px}
+.dz{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
+.dz:first-of-type{border-top:0;padding-top:0;margin-top:0}
+.dz b{font-size:15px}
+.dz .note{font-size:13px;color:var(--muted);margin:1px 0 2px}
+.dz ul{margin:6px 0 0;padding-left:18px;font-size:13.5px}
+.dz li{margin:2px 0}
+.dz li .by{color:var(--muted);font-size:12px}
+.none{color:var(--muted);font-size:13.5px;font-style:italic}
+/* sign-up line */
+.ppl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;font-size:13.5px}
+.ppl .kk{color:var(--muted);font-size:12.5px;font-weight:600;margin-right:2px}
 .chip{display:inline-flex;align-items:center;gap:4px;background:var(--chip);border-radius:999px;padding:3px 4px 3px 10px;font-weight:600}
 .chip button{background:none;border:0;color:var(--muted);font-size:14px;line-height:1;padding:0 5px}
 .sgn{border:1.5px solid var(--accent);background:none;border-radius:999px;padding:4px 11px;font-weight:700;font-size:13px;color:var(--accent-ink)}
 .sgn.on{background:var(--accent);color:#1B1408}
 .addnm{background:none;border:0;color:var(--muted);font-size:12.5px;text-decoration:underline;padding:0 2px}
-.part{margin-top:5px;font-weight:700;color:var(--accent-ink);font-size:13.5px}
-.rank{color:var(--muted);font-size:13.5px;margin:-6px 0 8px}
-/* compact stage body (Johnny, Dec 4: "too much space and too much useless details") */
-.cg{display:grid;grid-template-columns:62px 1fr;gap:7px 12px;font-size:14.5px;line-height:1.45;margin-bottom:8px}
-.cg .k{font-size:12px;font-weight:700;color:var(--muted);padding-top:2px}
-.cg .v{cursor:text;border-radius:6px;margin:-2px -6px;padding:2px 6px;color:var(--ink-2);overflow-wrap:anywhere}
-.cg .v:hover{background:var(--card-2)}
-.cg .v p{margin:0 0 5px} .cg .v p:last-child{margin:0}
-.cg .v.lines{border-left:3px solid var(--accent);border-radius:0 6px 6px 0;padding-left:9px;margin-left:0}
-.cg .ppl2{font-size:13px;color:var(--muted);margin-top:2px}
-.cg .ed{grid-column:1 / -1}
-.tools .lite{background:none;color:var(--muted);padding:5px 6px;font-weight:600}
-/* The show = two long boxes side by side (Johnny, Dec 4): the story and lines on the left, songs,
-   dance, cast and sign-ups on the right, one row per stage so they line up */
-body.wide .wrap{max-width:1180px}
-.two{display:grid;grid-template-columns:1.15fr 1fr;column-gap:14px;row-gap:0}
-.two .hd{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:0 4px 8px}
-.two .c{background:var(--card);border:1px solid var(--line);border-top:0;padding:14px 16px;font-size:14.5px;line-height:1.5;min-width:0}
-.two .c.first{border-top:1px solid var(--line);border-radius:16px 16px 0 0}
-.two .c.last{border-radius:0 0 16px 16px}
-.two .c.first.last{border-radius:16px}
-.two .st-t{display:flex;gap:10px;align-items:baseline;margin-bottom:6px}
-.two .st-t .n{flex:0 0 24px;height:24px;border-radius:50%;background:var(--accent);color:#1B1408;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
-.two .st-t b{font-size:16px;cursor:text}
-.two .st-t .len{color:var(--muted);font-size:13px;cursor:text}
-.two .v{cursor:text;border-radius:6px;margin:0 -6px 6px;padding:2px 6px;color:var(--ink-2);overflow-wrap:anywhere}
-.two .v:hover{background:var(--card-2)}
-.two .v p{margin:0 0 6px} .two .v p:last-child{margin:0}
-.two .v.lines{border-left:3px solid var(--accent);border-radius:0 6px 6px 0;padding-left:10px;margin-left:0;color:var(--ink)}
-.two .k{font-size:12px;font-weight:700;color:var(--muted);margin-top:4px}
-.two .v[data-f=screen],.two .v[data-f=notes]{font-size:13px;line-height:1.45;color:var(--muted)}
-.two .v[data-f=screen] p,.two .v[data-f=notes] p{margin:0 0 3px}
-.two .song{border-top:1px solid var(--line);padding:7px 0 6px}
-.two .song:first-of-type{border-top:0;padding-top:0}
-.two .song .ppl{margin-top:4px}
-.two .mini{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:8px;font-size:12.5px}
-.two .mini button{background:none;border:0;padding:0;color:var(--muted);font-weight:600;text-decoration:underline}
-.two .ed{margin:4px 0 8px}
-@media (max-width:820px){
-  .two{grid-template-columns:1fr} .two .hd.r{display:none}
-  .two .c{border-radius:0} .two .c.L{border-top:1px solid var(--line);border-radius:16px 16px 0 0;margin-top:12px} .two .c.R{border-radius:0 0 16px 16px;background:var(--card-2)}
-}
-@media (max-width:520px){ .cg{grid-template-columns:1fr;gap:1px} .cg .v{margin-bottom:7px} }
-.addbtn{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:10px 14px;color:var(--accent-ink);font-weight:600;font-size:14px}
-@media (max-width:520px){ .vr{flex-wrap:wrap} .vr .mid{flex-basis:100%} }
+/* editing */
+.ed textarea{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1.5px solid var(--accent);border-radius:10px;padding:9px 11px;resize:vertical}
+.ed .lab{font-size:12px;font-weight:700;color:var(--muted);margin-bottom:2px}
+.ed .row{display:flex;gap:8px;margin-top:6px}
+.ed .msg{font-size:13px;color:var(--amber);background:var(--amber-bg);border-radius:8px;padding:8px 10px;margin-bottom:6px;white-space:pre-wrap}
+.ed{margin:4px 0 8px}
+.addf{display:grid;gap:8px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card-2);margin-top:6px}
+.addf input{font:inherit;font-size:14px;padding:8px 11px;border:1px solid var(--line-2);border-radius:10px;background:var(--card);color:var(--ink);width:100%}
+.addf .row{display:flex;gap:8px}
+/* recent changes */
+details.changes{margin-top:30px;max-width:900px}
+details.changes > summary{cursor:pointer;color:var(--muted);font-size:14px;font-weight:600}
+.log{font-size:14px;padding:8px 0;border-bottom:1px solid var(--line)}
+.log .t{color:var(--muted);font-size:12px}
+.log pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 Inter,sans-serif;background:var(--card-2);border-radius:8px;padding:8px 10px;margin:6px 0;color:var(--ink-2)}
+.log summary{cursor:pointer;color:var(--accent-ink);font-size:13px}
+.who{font-size:11.5px;color:var(--muted);font-weight:500}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--btn);color:var(--btn-ink);padding:10px 16px;border-radius:12px;font-size:14px;z-index:50;max-width:92vw;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+footer{color:var(--muted);font-size:12px;margin-top:30px}
+.ver.old{color:var(--amber)}
+#upd[hidden]{display:none}
 #upd{position:fixed;left:16px;right:16px;bottom:16px;z-index:60;background:var(--card);border:1px solid var(--line-2);border-radius:14px;padding:12px 14px;box-shadow:var(--shadow);display:flex;gap:10px;align-items:center;justify-content:space-between}
+/* phones and narrow windows: each stage becomes one card, three sections stacked */
+@media (max-width:900px){
+  .grid{grid-template-columns:1fr} .hd{display:none} .mh{display:block}
+  .c{border-radius:0;border-top:0} .c.c1{border-top:1px solid var(--line);border-radius:16px 16px 0 0;margin-top:14px}
+  .c.c3{border-radius:0 0 16px 16px}
+}
 </style>
 <body>
 <div class="wrap">
   <a class="back" id="back" href="./#2026-12-31-gala">← Back to the show board</a>
   <h1>🎤 Song remix with a story</h1>
-  <p class="sub">Year End Gala show · everyone can edit this page</p>
-  <nav class="tabs" id="tabs"><a href="#show" data-v="show">🎬 The show</a><a href="#songs" data-v="songs">🎵 Songs</a><a href="#dances" data-v="dances">💃 Dances</a></nav>
+  <p class="sub">Year End Gala show · everyone can edit this page · tap any text to change it</p>
   <div id="me" class="me"></div>
   <div id="main"><p class="empty">Loading…</p></div>
   <footer class="ver"></footer>
@@ -186,24 +138,27 @@ body.wide .wrap{max-width:1180px}
 <div id="upd" hidden><span id="updt"></span><button type="button" class="btn" id="updgo">Reload</button></div>
 <div class="toast" id="toast"></div>
 <script>
-const BUILD = "2026-12-04T13:29:41Z";
+const BUILD = "2026-12-10T20:30:23Z";
 const SELF = document.currentScript ? document.currentScript.textContent : "";
 const EVENT = (/[?&]e=([0-9a-z-]+)/.exec(location.search) || [])[1] || "2026-12-31-gala";
 const API = "https://health-intake-api.vercel.app/api/save-functions?doc=gala&event=" + EVENT + "&part=script";
 document.getElementById("back").href = "./#" + EVENT;
 
-/* the fields of one stage, in reading order */
-const STAGE = [["scene", "What happens on stage"], ["lines", "Lines (in the video)"], ["screen", "On the big screen"],
-  ["song", "🎵 Song"], ["cast", "🎭 Who's on stage"], ["length", "Length"], ["notes", "Notes"]];
-/* short labels for the compact stage view */
-const SHORT = { scene: "On stage", lines: "Lines", screen: "Screen", song: "Song", cast: "Cast", notes: "Notes", title: "Name", length: "Length" };
-const LABEL = { title: "Name", text: "Text", singers: "Singers", dancers: "Dancers" }; STAGE.forEach(function(p){ LABEL[p[0]] = p[1]; });
-let DATA = null, ERR = "", ED = null, OPEN = "", TALK = {}, BUSY = false, DEL = "";
+const LABEL = { title: "Name", text: "Text", scene: "What happens", lines: "Lines", cast: "Who plays whom", part: "Who sings which line", song: "Song", screen: "Screen", notes: "Notes", length: "Length", note: "Note", artist: "Artist", link: "Link", by: "By" };
+const HINT = { part: "Verse 1: Annie\nPre-chorus: Lister\nChorus: everyone", lines: "NAME: what they say\n\nNAME: the reply", scene: "What happens on stage, step by step" };
+/* the songs that have a dance, in show order, with the plan from the Dec 9 call */
+const DANCE = [
+  ["Can't Stop the Feeling", "Opening dance. The same moves for everyone."],
+  ["Stronger", "Comeback dance, if we have the energy."],
+  ["Uptown Funk", "The same moves for everyone. Wendy and Tenzin pick the exact moves and order, then teach the group."],
+  ["We're All in This Together", "Everyone dances: the original High School Musical dance. No shuffling or freestyle."]];
+let DATA = null, ERR = "", ED = null, BUSY = false, ADD = "", CHG = false;
 const $ = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 function name(){ try { return localStorage.getItem("gala-name") || ""; } catch(e){ return ""; } }
 function setName(v){ try { localStorage.setItem("gala-name", v); } catch(e){} }
 function key(n){ return String(n || "").toLowerCase().replace(/\s+/g, " ").trim(); }
+function norm(t){ return String(t || "").toLowerCase().replace(/[’']/g, "").replace(/[^a-z0-9]+/g, " ").trim(); }
 function toast(t){ const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(function(){ el.classList.remove("on"); }, 3200); }
 function ago(iso){
   const m = Math.round((Date.now() - Date.parse(iso)) / 60000);
@@ -212,6 +167,11 @@ function ago(iso){
 }
 function rows(t){ return Object.values((DATA && DATA.rows) || {}).filter(function(r){ return r.t === t && !r.gone; }).sort(function(a, b){ return a.n - b.n; }); }
 function rowName(r){ if(!r) return "a removed part"; return (r.f || {}).title || (r.t === "stage" ? "a new stage" : "a part"); }
+function names(r, list){ const o = (r && r[list]) || {}; return Object.keys(o).map(function(k){ return o[k]; }); }
+function paras(v){ return v.split(/\n\s*\n/).map(function(x){ return '<p>' + esc(x).replace(/\n/g, "<br>") + '</p>'; }).join(""); }
+function search(q){ return "https://www.google.com/search?q=" + encodeURIComponent(q); }
+function ytSearch(q){ return "https://www.youtube.com/results?search_query=" + encodeURIComponent(q); }
+function danceOf(title){ const n = norm(title); return DANCE.find(function(d){ return n.indexOf(norm(d[0])) === 0; }); }
 
 /* ---------- load and save ---------- */
 function load(quiet){
@@ -241,48 +201,89 @@ function paintMe(need){
     ? '<span>Editing as <b>' + esc(n) + '</b> · <button type="button" class="linkbtn" data-act="rename">change</button></span>'
     : '<label for="nm">Your name:</label><input id="nm" maxlength="40" autocomplete="name" placeholder="so people know who changed what"><button type="button" class="btn" data-act="name-ok">OK</button>';
 }
-function field(r, f, lab, cls){
-  const v = (r.f || {})[f] || "", by = (r.by || {})[f];
-  let h = '<div class="fld ' + (cls || "") + '">';
-  if(ED && ED.rid === r.id && ED.f === f){
-    return h + (lab ? '<div class="lab">' + esc(lab) + '</div>' : '') + '<div class="ed">' + (ED.msg ? '<div class="msg">' + esc(ED.msg) + '</div>' : '')
-      + '<textarea id="edt" rows="' + Math.min(14, Math.max(2, (ED.text.match(/\n/g) || []).length + 2)) + '">' + esc(ED.text) + '</textarea>'
-      + '<div class="row"><button type="button" class="btn" data-act="save">Save</button><button type="button" class="btn ghost" data-act="cancel">Cancel</button></div></div></div>';
+function edBox(){
+  return '<div class="ed">' + (ED.msg ? '<div class="msg">' + esc(ED.msg) + '</div>' : '') + '<div class="lab">' + esc(LABEL[ED.f] || ED.f) + '</div>'
+    + '<textarea id="edt" placeholder="' + esc(HINT[ED.f] || "") + '" rows="' + Math.min(16, Math.max(3, (ED.text.match(/\n/g) || []).length + 2)) + '">' + esc(ED.text) + '</textarea>'
+    + '<div class="row"><button type="button" class="btn" data-act="save">Save</button><button type="button" class="btn ghost" data-act="cancel">Cancel</button></div></div>';
+}
+function mine(r, f){ return ED && ED.rid === r.id && ED.f === f; }
+/* one editable text: tap it to edit; when empty, a "+ label" link */
+function cell(r, f, cls, lab, add){
+  if(mine(r, f)) return edBox();
+  const v = (r.f || {})[f] || "";
+  if(!v) return add ? '<div class="mini"><button type="button" data-act="edit" data-rid="' + r.id + '" data-f="' + f + '">+ ' + esc(add) + '</button></div>' : '';
+  return (lab ? '<div class="k">' + esc(lab) + '</div>' : '') + '<div class="v ' + (cls || '') + '" data-act="edit" data-rid="' + r.id + '" data-f="' + f + '" title="Tap to edit">' + paras(v) + '</div>';
+}
+/* one sign-up line: names with an x, I'm in, and + add someone */
+function signLine(r, list){
+  const L = names(r, list), me = !!((r[list] || {})[key(name())]);
+  const icon = list === "sing" ? "🎤" : "💃", verb = list === "sing" ? "sing" : "dance";
+  let h = '<div class="ppl"><span class="kk">' + icon + ' ' + (list === "sing" ? "Singers" : "Dancers") + ':</span>';
+  if(!L.length) h += '<span style="color:var(--muted)">nobody yet</span>';
+  Object.keys(r[list] || {}).forEach(function(k){ h += '<span class="chip">' + esc(r[list][k]) + '<button type="button" data-act="unsign" data-rid="' + r.id + '" data-list="' + list + '" data-who="' + esc(r[list][k]) + '" aria-label="Take ' + esc(r[list][k]) + ' off">×</button></span>'; });
+  h += '<button type="button" class="sgn' + (me ? ' on' : '') + '" data-act="sign" data-rid="' + r.id + '" data-list="' + list + '">' + (me ? "✓ I'm in" : "🙋 I'll " + verb) + '</button>';
+  return h + '<button type="button" class="addnm" data-act="signother" data-rid="' + r.id + '" data-list="' + list + '">+ add someone</button></div>';
+}
+function everyone(o){ return /^everyone/i.test((o.f || {}).part || ""); }
+function songCard(o){
+  const f = o.f || {}, q = (f.title || "") + " " + (f.artist || "");
+  let h = '<div class="song"><div class="top"><b>🎵 ' + esc(f.title || "Untitled") + '</b>' + (f.artist ? '<span class="a">' + esc(f.artist) + '</span>' : '') + '</div>'
+    + '<div class="links"><a href="' + esc(f.link || ytSearch(q)) + '" target="_blank" rel="noopener">▶ Listen</a><a href="' + esc(search(q + " lyrics")) + '" target="_blank" rel="noopener">📄 Lyrics</a></div>'
+    + (f.note ? '<div class="note">' + esc(f.note) + '</div>' : '');
+  if(everyone(o)) return h + '<div class="ppl"><span class="kk">🎤</span><b>' + esc(f.part) + '</b></div></div>';
+  h += signLine(o, "sing");
+  if(mine(o, "part")) h += edBox();
+  else if(f.part) h += '<div class="k">Who sings which line</div><div class="v part" data-act="edit" data-rid="' + o.id + '" data-f="part" title="Tap to edit">' + esc(f.part) + '</div>';
+  else h += '<div class="mini"><button type="button" data-act="edit" data-rid="' + o.id + '" data-f="part">+ Who sings which line</button></div>';
+  return h + '</div>';
+}
+function addSongForm(stage){
+  if(ADD !== "s:" + stage) return '<div class="mini"><button type="button" data-act="addform" data-k="s:' + stage + '">+ Add a song</button></div>';
+  return '<div class="addf"><input id="af-title" maxlength="120" placeholder="Song name"><input id="af-artist" maxlength="120" placeholder="Artist"><div class="row"><button type="button" class="btn" data-act="addsong" data-stage="' + esc(stage) + '">Add</button><button type="button" class="btn ghost" data-act="addform" data-k="">Cancel</button></div></div>';
+}
+function danceBlock(o, d, videos){
+  const f = o.f || {};
+  let h = '<div class="dz"><b>💃 ' + esc(f.title) + '</b><div class="note">' + esc(d[1]) + '</div>';
+  h += everyone(o) ? '<div class="ppl"><b>Everyone dances this one.</b></div>' : signLine(o, "dance");
+  const L = videos.filter(function(v){ const m = norm(v.f.song); const n = norm(d[0]); return m && (m.indexOf(n) === 0 || n.indexOf(m) === 0); });
+  if(L.length){
+    h += '<ul>' + L.map(function(v){ return '<li>' + (v.f.note && v.f.note.indexOf("⭐") === 0 ? '⭐ ' : '') + '<a href="' + esc(v.f.link) + '" target="_blank" rel="noopener">' + esc(v.f.title || "Dance video") + '</a>' + (v.f.by && !/^Claude/.test(v.f.by) ? ' <span class="by">from ' + esc(v.f.by) + '</span>' : '') + '</li>'; }).join("") + '</ul>';
   }
-  h += '<div class="lab">' + esc(lab) + '<button type="button" class="pen" data-act="edit" data-rid="' + r.id + '" data-f="' + f + '" aria-label="Edit ' + esc(lab) + '">✎ edit</button>'
-    + '</div>';
-  return h + '<div class="val' + (v ? '' : ' empty') + '">' + (v ? esc(v) : 'Empty') + '</div></div>';
+  const fk = "d:" + d[0];
+  h += ADD === fk
+    ? '<div class="addf"><input id="af-link" maxlength="400" placeholder="Video link (TikTok, YouTube, Instagram…)"><input id="af-title" maxlength="120" placeholder="What is it? e.g. chorus tutorial"><div class="row"><button type="button" class="btn" data-act="adddance" data-song="' + esc(d[0]) + '">Add</button><button type="button" class="btn ghost" data-act="addform" data-k="">Cancel</button></div></div>'
+    : '<div class="mini"><button type="button" data-act="addform" data-k="' + esc(fk) + '">+ Add a dance video</button></div>';
+  return h + '</div>';
 }
-function talk(r){
-  const L = ((DATA.comments || {})[r.id]) || [], open = TALK[r.id];
-  let h = '<button type="button" data-act="talk" data-rid="' + r.id + '">💬 ' + (open ? 'Hide comments' : (L.length ? L.length + ' comment' + (L.length > 1 ? 's' : '') : 'Comment')) + '</button>';
-  if(!open) return { btn: h, list: "" };
-  let x = '<div style="margin-top:8px">';
-  L.forEach(function(c){ x += '<div class="cm"><b>' + esc(c.name) + '</b><span class="t">' + esc(ago(c.at)) + '</span>'
-    + (c.key === key(name()) ? '<button type="button" class="x" data-act="uncomment" data-rid="' + r.id + '" data-cid="' + c.id + '">delete</button>' : '')
-    + '<div style="white-space:pre-wrap">' + esc(c.text) + '</div></div>'; });
-  x += '<div class="cmform"><textarea id="cm-' + r.id + '" maxlength="800" placeholder="An idea, a better line, a song…"></textarea><button type="button" class="btn" data-act="comment" data-rid="' + r.id + '">Post</button></div></div>';
-  return { btn: h, list: x };
-}
-function textCard(r){
-  if(!r) return "";
-  const t = talk(r);
-  return '<h2>' + esc(r.f.title || "") + '</h2><div class="card">' + field(r, "text", "") + '<div class="tools">' + t.btn + '</div>' + t.list + '</div>';
-}
-function paintShow(){
+function paint(){
   paintMe(false);
   const main = $("main");
   if(!DATA){ main.innerHTML = ERR ? '<p class="empty">Couldn\'t load. <button type="button" class="linkbtn" data-act="retry">Try again</button></p>' : '<p class="empty">Loading…</p>'; return; }
-  const keep = {}; document.querySelectorAll(".cmform textarea").forEach(function(t){ if(t.value) keep[t.id] = t.value; });
-  const info = {}; rows("info").forEach(function(r){ info[r.id] = r; });
-  let h = textCard(info.rinfohow);
+  const keep = {}; document.querySelectorAll(".addf input").forEach(function(t){ if(t.value) keep[t.id] = t.value; });
+  let h = '';
+  const due = (DATA.rows || {}).rinfohow;
+  if(due && !due.gone) h += '<div class="due"><b class="t">📌 ' + esc(due.f.title || "") + '</b>' + (mine(due, "text") ? edBox() : '<div class="v" data-act="edit" data-rid="rinfohow" data-f="text" title="Tap to edit">' + esc(due.f.text || "") + '</div>') + '</div>';
 
-  h += '<h2>The show, in order</h2>' + twoBoxes() + '<button type="button" class="add" data-act="add">+ Add a stage</button>';
-
-  h += textCard(info.rinfocast);
+  const st = rows("stage"), songs = rows("songopt"), videos = rows("dance");
+  h += '<div class="grid"><div class="hd">🎭 The play and lines</div><div class="hd">🎤 Songs and singers</div><div class="hd">💃 Dancers</div>';
+  st.forEach(function(r, i){
+    const f = r.f || {}, pos = (i === 0 ? ' first' : '') + (i === st.length - 1 ? ' last' : '');
+    const S = songs.filter(function(o){ return o.f.stage === r.id; });
+    /* 1. the play */
+    h += '<div class="c c1' + pos + '"><div class="mh">🎭 The play and lines</div><div class="st-t"><span class="n">' + (i + 1) + '</span>'
+      + '<b data-act="edit" data-rid="' + r.id + '" data-f="title" title="Tap to rename">' + esc(f.title || "Untitled") + '</b></div>'
+      + (mine(r, "title") ? edBox() : '')
+      + cell(r, "scene", "", "", "What happens") + cell(r, "lines", "lines", "", "Lines") + cell(r, "cast", "small", "Who plays whom", "Who plays whom") + '</div>';
+    /* 2. songs */
+    h += '<div class="c c2' + pos + '"><div class="mh">🎤 Songs and singers</div>' + S.map(songCard).join("") + (S.length ? '' : '<div class="none">' + esc(f.song || "No song yet.") + '</div>') + addSongForm(r.id) + '</div>';
+    /* 3. dancers */
+    const D = S.map(function(o){ return [o, danceOf(o.f.title)]; }).filter(function(x){ return x[1]; });
+    h += '<div class="c c3' + pos + '"><div class="mh">💃 Dancers</div>' + (D.length ? D.map(function(x){ return danceBlock(x[0], x[1], videos); }).join("") : '<div class="none">No dance in this stage.</div>') + '</div>';
+  });
+  h += '</div>';
 
   const log = (DATA.log || []).slice().reverse().slice(0, 40);
-  h += '<details class="changes"' + (CHG ? ' open' : '') + '><summary>Recent changes (' + (DATA.log || []).length + ')</summary>';
+  h += '<details class="changes"' + (CHG ? ' open' : '') + '><summary>Recent changes, and undo (' + (DATA.log || []).length + ')</summary>';
   if(!log.length) h += '<p class="empty">No changes yet.</p>';
   log.forEach(function(e, i){
     const r = DATA.rows[e.rid], nm = esc(rowName(r));
@@ -291,7 +292,7 @@ function paintShow(){
         + ' · <span class="t">' + esc(ago(e.at)) + '</span>' + (e.val === "removed" && r && r.gone ? ' <button type="button" class="linkbtn" data-act="restore" data-rid="' + r.id + '">bring it back</button>' : '') + '</div>';
       return;
     }
-    h += '<div class="log"><b>' + esc(e.name) + '</b> changed ' + esc((LABEL[e.field] || e.field).replace(/^\S+ (?=[A-Z])/, "")) + ' in ' + nm + ' · <span class="t">' + esc(ago(e.at)) + '</span>'
+    h += '<div class="log"><b>' + esc(e.name) + '</b> changed ' + esc((LABEL[e.field] || e.field).toLowerCase()) + ' in ' + nm + ' · <span class="t">' + esc(ago(e.at)) + '</span>'
       + '<details><summary>see it</summary><div class="who">Before</div><pre>' + esc(e.old || "(empty)") + '</pre><div class="who">After</div><pre>' + esc(e.val || "(empty)") + '</pre>'
       + (r && !r.gone ? '<button type="button" class="btn ghost" data-act="putback" data-i="' + i + '">Undo: put back the "before" text</button>' : '') + '</details></div>';
   });
@@ -300,181 +301,6 @@ function paintShow(){
   Object.keys(keep).forEach(function(id){ const t = $(id); if(t) t.value = keep[id]; });
   if(ED && ED.focus){ const t = $("edt"); if(t){ t.focus(); t.setSelectionRange(t.value.length, t.value.length); ED.focus = false; } }
 }
-let CHG = false;
-function names(r, list){ const o = (r && r[list]) || {}; return Object.keys(o).map(function(k){ return o[k]; }); }
-/* one stage, opened: label + text rows, tap the text to edit; empty fields hide behind "+ Notes" etc. */
-function paras(v){ return v.split(/\n\s*\n/).map(function(x){ return '<p>' + esc(x).replace(/\n/g, "<br>") + '</p>'; }).join(""); }
-function edBox(){
-  return '<div class="ed">' + (ED.msg ? '<div class="msg">' + esc(ED.msg) + '</div>' : '') + '<div class="lab" style="font-size:12px;font-weight:700;color:var(--muted)">' + esc(SHORT[ED.f] || ED.f) + '</div>'
-    + '<textarea id="edt" rows="' + Math.min(14, Math.max(2, (ED.text.match(/\n/g) || []).length + 2)) + '">' + esc(ED.text) + '</textarea>'
-    + '<div class="row"><button type="button" class="btn" data-act="save">Save</button><button type="button" class="btn ghost" data-act="cancel">Cancel</button></div></div>';
-}
-function compact(r){
-  const f = r.f || {}, mine = ED && ED.rid === r.id;
-  let h = '<div class="cg">';
-  if(mine && (ED.f === "title" || ED.f === "length")) h += edBox();
-  ["scene", "lines", "screen", "song", "cast", "notes"].forEach(function(k){
-    if(mine && ED.f === k){ h += edBox(); return; }
-    if(!f[k]) return;
-    h += '<div class="k">' + SHORT[k] + '</div><div class="v' + (k === "lines" ? ' lines' : '') + '" data-act="edit" data-rid="' + r.id + '" data-f="' + k + '" title="Tap to edit">' + paras(f[k]);
-    if(k === "song") rows("songopt").filter(function(o){ return o.f.stage === r.id; }).forEach(function(o){
-      const dn = names(o, "dance");
-      h += '<div class="ppl2">🎤 ' + esc(o.f.title) + ': ' + esc(o.f.part || names(o, "sing").join(", ") || "nobody yet") + (dn.length ? ' · 💃 ' + esc(dn.join(", ")) : '') + '</div>';
-    });
-    h += '</div>';
-  });
-  return h + '</div>';
-}
-function vcell(r, k, cls){
-  const v = (r.f || {})[k] || "";
-  if(ED && ED.rid === r.id && ED.f === k) return edBox();
-  if(!v) return "";
-  return (cls === "k" ? '<div class="k">' + SHORT[k] + '</div>' : '') + '<div class="v' + (k === "lines" ? ' lines' : '') + '" data-act="edit" data-rid="' + r.id + '" data-f="' + k + '" title="Tap to edit">' + paras(v) + '</div>';
-}
-function twoBoxes(){
-  const st = rows("stage");
-  let h = '<div class="two"><div class="hd">📖 The story and lines</div><div class="hd r">🎵 Songs, dance and who\'s doing what</div>';
-  st.forEach(function(r, i){
-    const f = r.f || {}, pos = (i === 0 ? ' first' : '') + (i === st.length - 1 ? ' last' : ''), t = talk(r);
-    const mine = ED && ED.rid === r.id;
-    /* left: the story */
-    h += '<div class="c L' + pos + '" id="s-' + r.id + '"><div class="st-t"><span class="n">' + (i + 1) + '</span>'
-      + '<b data-act="edit" data-rid="' + r.id + '" data-f="title">' + esc(f.title || "Untitled") + '</b>'
-      + '<span class="len" data-act="edit" data-rid="' + r.id + '" data-f="length">' + esc(f.length || "+ length") + '</span></div>'
-      + (mine && (ED.f === "title" || ED.f === "length") ? edBox() : '')
-      + vcell(r, "scene") + vcell(r, "lines")
-      + (!f.scene && !(mine && ED.f === "scene") ? '<div class="mini"><button type="button" data-act="edit" data-rid="' + r.id + '" data-f="scene">+ What happens</button></div>' : '')
-      + (!f.lines && !(mine && ED.f === "lines") ? '<div class="mini"><button type="button" data-act="edit" data-rid="' + r.id + '" data-f="lines">+ Lines</button></div>' : '')
-      + '</div>';
-    /* right: songs with sign-ups, cast, screen, notes */
-    h += '<div class="c R' + pos + '">';
-    const S = rows("songopt").filter(function(o){ return o.f.stage === r.id; });
-    S.forEach(function(o){
-      const link = o.f.link || ytSearch((o.f.title || "") + " " + (o.f.artist || ""));
-      h += '<div class="song"><b>🎵 ' + esc(o.f.title) + '</b>' + (o.f.artist ? ' <span style="color:var(--muted);font-size:13px">' + esc(o.f.artist) + '</span>' : '')
-        + ' <a href="' + esc(link) + '" target="_blank" rel="noopener" style="font-size:12.5px;font-weight:600">▶ listen</a>'
-        + signLine(o, "sing") + (DANCE_SONGS.some(function(d){ return norm(o.f.title).indexOf(norm(d)) === 0; }) && !/^everyone/i.test(o.f.part || "") ? signLine(o, "dance") : '') + '</div>';
-    });
-    if(!S.length) h += vcell(r, "song", "k");
-    h += vcell(r, "cast", "k") + vcell(r, "screen", "k") + vcell(r, "notes", "k");
-    h += '<div class="mini">' + t.btn.replace('<button ', '<button style="text-decoration:none" ')
-      + ["cast", "screen", "notes"].filter(function(k){ return !f[k] && !(mine && ED.f === k); }).map(function(k){ return '<button type="button" data-act="edit" data-rid="' + r.id + '" data-f="' + k + '">+ ' + SHORT[k] + '</button>'; }).join("")
-      + (i > 0 ? '<button type="button" data-act="move" data-dir="up" data-rid="' + r.id + '">↑ earlier</button>' : '')
-      + (i < st.length - 1 ? '<button type="button" data-act="move" data-dir="down" data-rid="' + r.id + '">↓ later</button>' : '')
-      + '<button type="button" data-act="del" data-rid="' + r.id + '">' + (DEL === r.id ? 'tap again to remove' : 'remove stage') + '</button></div>' + t.list + '</div>';
-  });
-  return h + '</div>';
-}
-function addLinks(r){
-  const f = r.f || {};
-  let h = '<button type="button" class="lite" data-act="edit" data-rid="' + r.id + '" data-f="title">Rename</button>'
-    + '<button type="button" class="lite" data-act="edit" data-rid="' + r.id + '" data-f="length">' + (f.length ? 'Length' : '+ Length') + '</button>';
-  ["scene", "lines", "screen", "song", "cast", "notes"].forEach(function(k){ if(!f[k]) h += '<button type="button" class="lite" data-act="edit" data-rid="' + r.id + '" data-f="' + k + '">+ ' + SHORT[k] + '</button>'; });
-  return h;
-}
-function norm(t){ return String(t || "").toLowerCase().replace(/[’']/g, "").replace(/[^a-z0-9]+/g, " ").trim(); }
-/* one sign-up line: names with an x (anyone can take a name off), I'm in, and + add someone */
-function signLine(r, list){
-  const f = r.f || {}, L = names(r, list), me = !!((r[list] || {})[key(name())]);
-  const icon = list === "sing" ? "🎤" : "💃", verb = list === "sing" ? "sing" : "dance";
-  if(/^everyone/i.test(f.part || "")) return '<div class="ppl"><span class="k">' + icon + '</span><b>' + esc(f.part) + '</b></div>';
-  let h = '<div class="ppl"><span class="k">' + icon + ' ' + (list === "sing" ? "Singers" : "Dancers") + ':</span>';
-  if(!L.length) h += '<span style="color:var(--muted)">nobody yet</span>';
-  Object.keys(r[list] || {}).forEach(function(k){ h += '<span class="chip">' + esc(r[list][k]) + '<button type="button" data-act="unsign" data-rid="' + r.id + '" data-list="' + list + '" data-who="' + esc(r[list][k]) + '" aria-label="Take ' + esc(r[list][k]) + ' off">×</button></span>'; });
-  h += '<button type="button" class="sgn' + (me ? ' on' : '') + '" data-act="sign" data-rid="' + r.id + '" data-list="' + list + '">' + (me ? "✓ I'm in" : "🙋 I'll " + verb) + '</button>';
-  return h + '<button type="button" class="addnm" data-act="signother" data-rid="' + r.id + '" data-list="' + list + '">+ add someone</button></div>';
-}
-
-/* ---------- Songs and Dances pages (votes until Dec 3, sign-up sheets since) ---------- */
-const DUE = "Saturday, Dec 5";
-let ADD = "";   /* which add form is open: a stage id, "none", or a dance song */
-function view(){ const m = /^#(show|songs|dances)$/.exec(location.hash || ""); return m ? m[1] : "show"; }
-function paint(){
-  const v = view();
-  document.querySelectorAll("#tabs a").forEach(function(a){ a.classList.toggle("on", a.dataset.v === v); });
-  document.body.classList.toggle("wide", v === "show");
-  if(v === "show" || !DATA) return paintShow();
-  paintMe(false);
-  $("main").innerHTML = v === "songs" ? songsHTML() : dancesHTML();
-}
-function ytSearch(q){ return "https://www.youtube.com/results?search_query=" + encodeURIComponent(q); }
-function voteRow(r, go){
-  const f = r.f || {}, votes = r.votes || {}, names = Object.keys(votes).map(function(k){ return votes[k]; }), me = !!votes[key(name())];
-  return '<div class="vr"><div class="mid"><b>' + esc(f.title || "Untitled") + '</b>' + (f.artist ? ' <span class="a">' + esc(f.artist) + '</span>' : '')
-    + (f.by ? '<div class="w">' + (/^Current pick/.test(f.by) ? '<span class="cur">' + esc(f.by) + '</span>' : 'Suggested by ' + esc(f.by)) + '</div>' : '')
-    + (f.note ? '<div class="note">' + esc(f.note) + '</div>' : '')
-    + (names.length ? '<div class="names">👍 ' + esc(names.join(", ")) + '</div>' : '') + '</div>'
-    + go + '<button type="button" class="vote' + (me ? ' on' : '') + '" data-act="vote" data-rid="' + r.id + '">' + (me ? '✓ Voted' : '👍 Vote') + (names.length ? ' · ' + names.length : '') + '</button>'
-    + '<button type="button" class="rm" data-act="del" data-rid="' + r.id + '">' + (DEL === r.id ? 'tap again' : 'remove') + '</button></div>';
-}
-function songRow(r){
-  const f = r.f || {}, nv = Object.keys(r.votes || {}).length;
-  const link = f.link || ytSearch((f.title || "") + " " + (f.artist || ""));
-  return '<div class="vr"><div class="mid"><b>' + esc(f.title || "Untitled") + '</b>' + (f.artist ? ' <span class="a">' + esc(f.artist) + '</span>' : '')
-    + (nv ? ' <span class="a">· 👍 ' + nv + '</span>' : '')
-    + (f.note ? '<div class="note">' + esc(f.note) + '</div>' : '') + signLine(r, "sing") + '</div>'
-    + '<a class="go" href="' + esc(link) + '" target="_blank" rel="noopener">▶ Listen</a>'
-    + '<button type="button" class="rm" data-act="del" data-rid="' + r.id + '">' + (DEL === r.id ? 'tap again' : 'remove') + '</button></div>';
-}
-function songsHTML(){
-  const all = rows("songopt");
-  let h = '<div class="ask">🎤 <b>Singers:</b> tap <b>🙋 I\'ll sing</b> on every song you want to sing, before ' + DUE + '. Then practice it from the start through the end of the first chorus. Johnny and Johnson make the video this weekend and show it to everyone mid next week.</div>';
-  const groups = rows("stage").map(function(st, i){ return { id: st.id, title: (i + 1) + ". " + (st.f.title || "Untitled") }; }).concat([{ id: "", title: "Not placed in a stage yet" }]);
-  groups.forEach(function(g){
-    const L = all.filter(function(r){ return (r.f.stage || "") === g.id; });
-    if(!g.id && !L.length && ADD !== "none") return;
-    h += '<h2>' + esc(g.title) + '</h2><div class="vl">';
-    L.forEach(function(r){ h += songRow(r); });
-    const fk = g.id || "none";
-    h += ADD === fk
-      ? '<div class="addf"><input id="af-title" maxlength="120" placeholder="Song name"><input id="af-artist" maxlength="120" placeholder="Artist"><input id="af-link" maxlength="400" placeholder="Link (optional: YouTube, Spotify…)"><div class="row"><button type="button" class="btn" data-act="addsong" data-stage="' + esc(g.id) + '">Add</button><button type="button" class="btn ghost" data-act="addform" data-k="">Cancel</button></div></div>'
-      : '<button type="button" class="addbtn" data-act="addform" data-k="' + esc(fk) + '">+ Add a song here</button>';
-    h += '</div>';
-  });
-  const nu = rows("info").find(function(r){ return r.id === "rinfosongs"; });
-  if(nu) h += textCard(nu);
-  return h;
-}
-/* Johnny's order from the Dec 3 call: 1 is a must, then down the list if people have the time and energy */
-const DANCE_SONGS = ["We're All in This Together", "Uptown Funk", "Can't Stop the Feeling!", "Stronger", "Lose My Mind"];
-const DORDER = [
-  ["We're All in This Together", "1 · Must have. Everyone dances, and the original High School Musical dance is easy enough."],
-  ["Uptown Funk", "2 · The music video dance, ideally."],
-  ["Can't Stop the Feeling!", "3 · Next if we have the time. We need more dance videos for this one."],
-  ["Stronger", "4 · If people still have the energy."],
-  ["Lose My Mind", "4 · If people still have the energy."]];
-function dancesHTML(){
-  const all = rows("dance"), songs = rows("songopt"), used = {};
-  const vid = function(r){ return voteRow(r, r.f.link ? '<a class="go" href="' + esc(r.f.link) + '" target="_blank" rel="noopener">▶ Watch</a>' : ''); };
-  let h = '<div class="ask">💃 <b>Dancers:</b> learn the dances in this order. Number 1 is a must; go further down the list if you have the time and energy. Tap <b>🙋 I\'ll dance</b> on each one you\'ll learn, before ' + DUE + '.</div>';
-  DORDER.forEach(function(d){
-    const n = norm(d[0]), so = songs.find(function(r){ return norm(r.f.title).indexOf(n) === 0; });
-    const L = all.filter(function(r){ const m = norm(r.f.song); return m && (m.indexOf(n) === 0 || n.indexOf(m) === 0); });
-    L.forEach(function(r){ used[r.id] = 1; });
-    h += '<h2>💃 ' + esc(d[0]) + '</h2><p class="rank">' + esc(d[1]) + '</p><div class="vl">';
-    if(so) h += '<div class="vr"><div class="mid">' + signLine(so, "dance") + '</div></div>';
-    L.forEach(function(r){ h += vid(r); });
-    if(!L.length) h += '<div class="vr"><span class="a" style="color:var(--muted)">No videos yet.</span></div>';
-    const fk = "d:" + d[0];
-    h += ADD === fk ? addVideo(d[0]) : '<button type="button" class="addbtn" data-act="addform" data-k="' + esc(fk) + '">+ Add a video for ' + esc(d[0]) + '</button>';
-    h += '</div>';
-  });
-  const rest = all.filter(function(r){ return !used[r.id]; });
-  if(rest.length || ADD === "d:"){
-    h += '<h2>Other songs</h2><p class="rank">Not on the dance list for now.</p><div class="vl">';
-    rest.forEach(function(r){ h += vid(r) + (r.f.song ? '' : '<div style="padding:0 14px 4px">' + field(r, "song", "Which song is it for? Tap ✎ edit to say") + '</div>'); });
-    if(ADD === "d:") h += addVideo("");
-    h += '</div>';
-  }
-  if(ADD !== "d:") h += '<button type="button" class="add" data-act="addform" data-k="d:">+ Add a video for another song</button>';
-  return h;
-}
-function addVideo(sg){
-  return '<div class="addf"><input id="af-link" maxlength="400" placeholder="Video link (TikTok, YouTube, Instagram…)"><input id="af-title" maxlength="120" placeholder="What is it? e.g. easy line dance, chorus only">'
-    + (sg ? '' : '<input id="af-song" maxlength="120" placeholder="Which song is it for?">')
-    + '<div class="row"><button type="button" class="btn" data-act="adddance" data-song="' + esc(sg) + '">Add</button><button type="button" class="btn ghost" data-act="addform" data-k="">Cancel</button></div></div>';
-}
-addEventListener("hashchange", function(){ ADD = ""; ED = null; paint(); window.scrollTo(0, 0); });
 function typing(){ const a = document.activeElement; return ED || (a && /TEXTAREA|INPUT/.test(a.tagName) && a.value); }
 
 /* ---------- actions ---------- */
@@ -484,18 +310,13 @@ document.addEventListener("keydown", function(ev){ if(ev.target.id === "nm" && e
 const fail = function(err){ if(err.message !== "name") toast(err.message); paint(); };
 document.addEventListener("click", function(ev){
   const b = ev.target.closest("[data-act]"); if(!b) return;
+  if(ev.target.closest("a")) return;
   const act = b.dataset.act, rid = b.dataset.rid;
-  if(act !== "del") DEL = "";
   if(act === "retry"){ ERR = ""; paint(); load(); return; }
   if(act === "name-ok"){ const v = ($("nm").value || "").trim().replace(/\s+/g, " "); if(!v){ toast("Type your name first."); return; } setName(v.slice(0, 40)); paint(); return; }
   if(act === "rename"){ setName(""); paint(); $("nm").focus(); return; }
-  if(act === "open"){
-    if(ED && ED.text !== ED.base && !confirm("Drop your unsaved edit?")) return;
-    ED = null; OPEN = OPEN === rid ? "" : rid; paint();
-    if(OPEN){ const el = $("s-" + rid); if(el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: "start" }); }
-    return;
-  }
   if(act === "edit"){
+    if(ED && ED.rid === rid && ED.f === b.dataset.f) return;
     if(ED && ED.text !== ED.base && !confirm("Drop your unsaved edit?")) return;
     const v = (DATA.rows[rid].f || {})[b.dataset.f] || "";
     ED = { rid: rid, f: b.dataset.f, base: v, text: v, msg: "", focus: true }; paint(); return;
@@ -513,35 +334,10 @@ document.addEventListener("click", function(ev){
           const theirs = r.f[e.f] || "", by = r.by[e.f];
           ED = { rid: e.rid, f: e.f, base: theirs, text: e.text, focus: true,
             msg: (by ? by.name : "Someone") + " saved this while you were typing. Their version is below, and yours is still in the box. Keep what you want, then Save.\n\n" + (theirs || "(empty)") };
-        } else if(!r || r.gone){ ED = null; toast("That stage was removed while you were editing."); }
+        } else if(!r || r.gone){ ED = null; toast("That part was removed while you were editing."); }
         else ED.msg = err.message;
         paint();
       });
-    return;
-  }
-  if(act === "talk"){ TALK[rid] = !TALK[rid]; paint(); const t = $("cm-" + rid); if(t) t.focus(); return; }
-  if(act === "comment"){
-    const t = $("cm-" + rid), v = (t.value || "").trim(); if(!v){ toast("Write something first."); return; }
-    b.disabled = true;
-    post({ op: "scomment", rid: rid, text: v }).then(function(){ t.value = ""; paint(); toast("Posted."); }).catch(fail);
-    return;
-  }
-  if(act === "uncomment"){ post({ op: "suncomment", rid: rid, cid: b.dataset.cid }).then(paint).catch(fail); return; }
-  if(act === "add"){
-    b.disabled = true;
-    post({ op: "sadd", t: "stage" }).then(function(j){ OPEN = j.id; ED = { rid: j.id, f: "title", base: "", text: "", msg: "", focus: true }; paint(); }).catch(function(err){ b.disabled = false; fail(err); });
-    return;
-  }
-  if(act === "del"){
-    if(DEL !== rid){ DEL = rid; paint(); return; }
-    DEL = ""; post({ op: "sdel", rid: rid }).then(function(){ OPEN = ""; paint(); toast("Removed. Recent changes on The show page can bring it back."); }).catch(fail);
-    return;
-  }
-  if(act === "vote"){
-    const r = DATA.rows[rid]; const on = !((r.votes || {})[key(name())]);
-    if(!name()){ askName(); return; }
-    r.votes = r.votes || {}; if(on) r.votes[key(name())] = name(); else delete r.votes[key(name())]; paint();
-    post({ op: "svote", rid: rid, on: on }).then(paint).catch(fail);
     return;
   }
   if(act === "sign" || act === "unsign" || act === "signother"){
@@ -553,20 +349,19 @@ document.addEventListener("click", function(ev){
     post({ op: "svote", rid: rid, list: list, who: who, on: on }).then(paint).catch(fail);
     return;
   }
-  if(act === "addform"){ if(b.dataset.k && !name()){ askName(); return; } ADD = b.dataset.k; paint(); const i = $(view() === "dances" ? "af-link" : "af-title"); if(i) i.focus(); return; }
+  if(act === "addform"){ if(b.dataset.k && !name()){ askName(); return; } ADD = b.dataset.k; paint(); const i = $(/^d:/.test(ADD) ? "af-link" : "af-title"); if(i) i.focus(); return; }
   if(act === "addsong" || act === "adddance"){
     const val = function(id){ const el = $(id); return el ? el.value.trim() : ""; };
     const link = val("af-link");
     if(link && !/^https?:\/\/\S+$/.test(link)){ toast("The link must start with https://"); return; }
     let f;
-    if(act === "addsong"){ if(!val("af-title")){ toast("Type the song name."); return; } f = { title: val("af-title"), artist: val("af-artist"), link: link, stage: b.dataset.stage, by: name() }; }
-    else { if(!link){ toast("Paste the video link."); return; } f = { title: val("af-title") || "Dance video", link: link, song: b.dataset.song || val("af-song"), by: name() }; }
+    if(act === "addsong"){ if(!val("af-title")){ toast("Type the song name."); return; } f = { title: val("af-title"), artist: val("af-artist"), stage: b.dataset.stage, by: name() }; }
+    else { if(!link){ toast("Paste the video link."); return; } f = { title: val("af-title") || "Dance video", link: link, song: b.dataset.song, by: name() }; }
     b.disabled = true;
     post({ op: "sadd", t: act === "addsong" ? "songopt" : "dance", f: f }).then(function(){ ADD = ""; paint(); toast("Added. Thanks!"); }).catch(function(err){ b.disabled = false; fail(err); });
     return;
   }
   if(act === "restore"){ post({ op: "srestore", rid: rid }).then(function(){ paint(); toast("It's back."); }).catch(fail); return; }
-  if(act === "move"){ post({ op: "smove", rid: rid, dir: b.dataset.dir }).then(paint).catch(fail); return; }
   if(act === "putback"){
     const e = (DATA.log || []).slice().reverse().slice(0, 40)[+b.dataset.i]; const r = e && DATA.rows[e.rid]; if(!r) return;
     post({ op: "sedit", rid: e.rid, field: e.field, value: e.old || "", base: r.f[e.field] || "" }).then(function(){ paint(); toast("Undone."); }).catch(fail);
@@ -574,6 +369,7 @@ document.addEventListener("click", function(ev){
   }
 });
 window.addEventListener("beforeunload", function(ev){ if(ED && ED.text !== ED.base){ ev.preventDefault(); ev.returnValue = ""; } });
+if(/^#(songs|dances)$/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search + "#show");
 
 paint(); load();
 setInterval(function(){ if(!document.hidden && !typing() && !BUSY) load(true); }, 20000);
