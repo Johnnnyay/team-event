@@ -147,7 +147,7 @@ footer{color:var(--muted);font-size:12px;margin-top:30px}
 <div id="upd" hidden><span id="updt"></span><button type="button" class="btn" id="updgo">Reload</button></div>
 <div class="toast" id="toast"></div>
 <script>
-const BUILD = "2026-12-11T18:44:32Z";
+const BUILD = "2026-12-11T18:56:47Z";
 const SELF = document.currentScript ? document.currentScript.textContent : "";
 const EVENT = (/[?&]e=([0-9a-z-]+)/.exec(location.search) || [])[1] || "2026-12-31-gala";
 const API = "https://health-intake-api.vercel.app/api/save-functions?doc=gala&event=" + EVENT + "&part=script";
@@ -245,15 +245,39 @@ function claimBtns(rid, kind, i, x){
   return '<span class="wh">' + x.who.map(function(w){ return '<span class="chip">' + esc(w) + '<button type="button" data-act="claim" data-k="' + kind + '" data-rid="' + rid + '" data-i="' + i + '" data-who="' + esc(w) + '" data-on="0" aria-label="Take ' + esc(w) + ' off">×</button></span>'; }).join("")
     + (has ? '' : '<button type="button" class="sgn" data-act="claim" data-k="' + kind + '" data-rid="' + rid + '" data-i="' + i + '" data-on="1">🙋 ' + (kind === "d" && x.who.length === 0 ? 'Me' : 'Me') + '</button>') + '</span>';
 }
+/* Rows saved as "0:06  first words…" are cues. The full words are read live from LRCLIB (a public
+   timed-lyrics service) when a song card opens, matched by start time, and never saved here. */
+const LYR = {};
+function fullLyrics(o){
+  const f = o.f || {}, cues = lyricLines(f.part).map(function(x){ const m = !x.head && /^(\d+):(\d\d)\s/.exec(x.text); return m ? +m[1] * 60 + +m[2] : -1; }).filter(function(t){ return t >= 0; });
+  if(!cues.length) return null;
+  const k = f.title + "|" + f.artist;
+  if(LYR[k] !== undefined) return LYR[k];
+  LYR[k] = null;
+  const q = String(f.title || "").replace(/\(.*?\)|!/g, "") + " " + String(f.artist || "").split(/,|feat\.|&/)[0];
+  fetch("https://lrclib.net/api/search?q=" + encodeURIComponent(q.trim())).then(function(r){ return r.json(); }).then(function(list){
+    let best = null, score = -1;
+    (list || []).forEach(function(s){
+      if(!s.syncedLyrics) return;
+      const map = {}; s.syncedLyrics.split("\n").forEach(function(l){ const m = /^\[(\d+):(\d\d)(?:\.\d+)?\]\s*(.*)$/.exec(l.trim()); if(m && m[3]) map[(+m[1]) + ":" + m[2]] = m[3]; });
+      const hit = cues.filter(function(t){ return map[Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0")]; }).length;
+      if(hit > score){ score = hit; best = map; }
+    });
+    if(best && score >= cues.length * 0.6){ LYR[k] = best; paint(); }
+  }).catch(function(){});
+  return null;
+}
 function lyricSheet(o){
   const f = o.f || {};
   if(ED && ED.rid === o.id && ED.f === "part") return edBox();
   if(!f.part) return '<div class="mini"><button type="button" data-act="edit" data-rid="' + o.id + '" data-f="part">+ Paste the lyrics for the part we sing</button></div><div class="hint">Copy them from 📄 Lyrics above. One line per row; then everyone claims lines.</div>';
+  const full = fullLyrics(o);
   let h = '<div class="sheet">';
   lyricLines(f.part).forEach(function(L, i){
-    if(L.head){ h += '<div class="sh">' + esc(L.text) + '</div>'; return; }
+    if(L.head){ if(full && /^Each row/.test(L.text)) return; h += '<div class="sh">' + esc(L.text) + '</div>'; return; }
     if(!L.text) return;
-    h += '<div class="ln"><span class="tx">' + esc(L.text) + '</span>' + claimBtns(o.id, "l", i, L) + '</div>';
+    const m = /^(\d+:\d\d)\s+/.exec(L.text), line = m && full ? (full[m[1]] || "") : "";
+    h += '<div class="ln"><span class="tx">' + (line ? '<span class="role">' + m[1] + '</span>' + esc(line) : esc(L.text)) + '</span>' + claimBtns(o.id, "l", i, L) + '</div>';
   });
   return h + '</div><div class="mini"><button type="button" data-act="edit" data-rid="' + o.id + '" data-f="part">✎ Edit the lyrics</button></div>';
 }
