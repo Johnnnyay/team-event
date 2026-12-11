@@ -147,7 +147,7 @@ footer{color:var(--muted);font-size:12px;margin-top:30px}
 <div id="upd" hidden><span id="updt"></span><button type="button" class="btn" id="updgo">Reload</button></div>
 <div class="toast" id="toast"></div>
 <script>
-const BUILD = "2026-12-11T18:56:47Z";
+const BUILD = "2026-12-11T18:59:56Z";
 const SELF = document.currentScript ? document.currentScript.textContent : "";
 const EVENT = (/[?&]e=([0-9a-z-]+)/.exec(location.search) || [])[1] || "2026-12-31-gala";
 const API = "https://health-intake-api.vercel.app/api/save-functions?doc=gala&event=" + EVENT + "&part=script";
@@ -282,23 +282,44 @@ function lyricSheet(o){
   return h + '</div><div class="mini"><button type="button" data-act="edit" data-rid="' + o.id + '" data-f="part">✎ Edit the lyrics</button></div>';
 }
 function dialogSheet(r){
-  const L = dialog((r.f || {}).lines);
+  const L = dialog((r.f || {}).lines), mine = LED && LED.rid === r.id;
   let h = '<div class="sheet">';
+  if(mine && LED.mode === "insert" && LED.i === -1) h += lineEditor(r);
   L.forEach(function(x, i){
-    if(LED && LED.rid === r.id && LED.i === i){ h += lineEditor(i); return; }
+    if(mine && LED.mode === "edit" && LED.i === i){ h += lineEditor(r); return; }
     h += '<div class="ln' + (x.dir ? ' dir' : '') + '"><span class="tx">' + (x.dir ? esc(x.text) : '<span class="role">' + esc(x.role + (x.how ? ' ' + x.how : '')) + '</span>' + esc(x.say)) + '</span>'
-      + (x.dir ? '' : claimBtns(r.id, "d", i, x))
-      + '<span class="tools"><button type="button" data-act="lnedit" data-rid="' + r.id + '" data-i="' + i + '" aria-label="Edit this line">✎</button><button type="button" data-act="lndel" data-rid="' + r.id + '" data-i="' + i + '" aria-label="Remove this line">🗑</button></span></div>';
+      + '<span class="tools"><button type="button" data-act="lnedit" data-rid="' + r.id + '" data-i="' + i + '" aria-label="Edit this line" title="Edit">✎</button><button type="button" data-act="lnins" data-rid="' + r.id + '" data-i="' + i + '" aria-label="Insert a line below" title="Insert a line below">＋</button><button type="button" data-act="lndel" data-rid="' + r.id + '" data-i="' + i + '" aria-label="Delete this line" title="Delete">🗑</button></span></div>';
+    if(mine && LED.mode === "insert" && LED.i === i) h += lineEditor(r);
   });
-  if(LED && LED.rid === r.id && LED.i === L.length) h += lineEditor(L.length);
-  if(!L.length && !(LED && LED.rid === r.id)) h += '<div class="ln dir"><span class="tx">No lines yet.</span></div>';
+  if(!L.length && !mine) h += '<div class="ln dir"><span class="tx">No lines yet.</span></div>';
   h += '</div>';
-  if(!(LED && LED.rid === r.id)) h += '<div class="mini"><button type="button" data-act="lnadd" data-rid="' + r.id + '">+ Add a line</button><button type="button" data-act="edit" data-rid="' + r.id + '" data-f="lines">✎ Edit all lines</button></div>';
+  if(!mine) h += '<div class="mini"><button type="button" data-act="lnins" data-rid="' + r.id + '" data-i="' + (L.length - 1) + '">+ Add a line at the end</button><button type="button" data-act="edit" data-rid="' + r.id + '" data-f="lines">✎ Edit all lines</button></div>';
   return h;
 }
-function lineEditor(i){
-  return '<div class="ln ed"><textarea id="lnt" rows="3" placeholder="NAME: what they say    or    (what happens on stage)">' + esc(LED.text) + '</textarea>'
+/* every role in the show, this scene's first */
+function allRoles(r){
+  const here = [], rest = [];
+  dialog(r.f.lines).forEach(function(x){ if(x.role && here.indexOf(x.role) < 0) here.push(x.role); });
+  rows("stage").forEach(function(s){ dialog(s.f.lines).forEach(function(x){ if(x.role && here.indexOf(x.role) < 0 && rest.indexOf(x.role) < 0) rest.push(x.role); }); });
+  return here.concat(rest.sort());
+}
+function lineEditor(r){
+  const R = allRoles(r);
+  if(LED.role && LED.role !== "(dir)" && LED.role !== "(new)" && R.indexOf(LED.role) < 0) R.unshift(LED.role);
+  const opt = function(v, t){ return '<option value="' + esc(v) + '"' + (LED.role === v ? ' selected' : '') + '>' + esc(t) + '</option>'; };
+  return '<div class="ln ed"><div class="row" style="margin:0 0 6px;flex-wrap:wrap"><select id="lnr" style="font:inherit;font-size:14px;padding:7px 10px;border:1.5px solid var(--accent);border-radius:10px;background:var(--card);color:var(--ink);flex:1 1 160px">'
+    + R.map(function(x){ return opt(x, x); }).join("") + opt("(dir)", "Stage direction (what happens)") + opt("(new)", "+ New role…") + '</select>'
+    + (LED.role === "(new)" ? '<input id="lnn" maxlength="30" placeholder="New role, e.g. WAITER" value="' + esc(LED.newRole || "") + '" style="font:inherit;font-size:14px;padding:7px 10px;border:1px solid var(--line-2);border-radius:10px;background:var(--card);color:var(--ink);flex:1 1 140px;min-width:0">' : '') + '</div>'
+    + '<textarea id="lnt" rows="3" placeholder="' + (LED.role === "(dir)" ? 'What happens on stage' : 'What they say') + '">' + esc(LED.say) + '</textarea>'
     + '<div class="row"><button type="button" class="btn" data-act="lnsave">Save</button><button type="button" class="btn ghost" data-act="lncancel">Cancel</button></div></div>';
+}
+function lineText(e){
+  const say = e.say.trim().replace(/\s*\|\s*/g, " ").replace(/\s*\n\s*/g, " ");
+  if(!say) return "";
+  if(e.role === "(dir)") return /^\(.*\)$/.test(say) ? say : "(" + say.replace(/^\(|\)$/g, "") + ")";
+  const role = (e.role === "(new)" ? (e.newRole || "") : e.role).trim().toUpperCase().replace(/[^A-Z0-9 .'&-]/g, "").slice(0, 30);
+  if(!role) return null;
+  return role + (e.role === e.oldRole && e.how ? " " + e.how : "") + ": " + say;
 }
 
 /* ---------- painting ---------- */
@@ -362,11 +383,11 @@ function scenePart(r, n){
   const f = r.f || {}, open = !!OPEN[r.id], L = dialog(f.lines).filter(function(x){ return !x.dir; });
   const roles = {}; L.forEach(function(x){ roles[x.role] = 1; });
   const claimed = L.filter(function(x){ return x.who.length; }).length;
-  let h = '<div class="part scene' + (open ? ' open' : '') + '" id="p-' + r.id + '">' + head(r.id, "scene", n, f.title || "Untitled", L.length ? L.length + " lines · " + claimed + " claimed" : "");
+  let h = '<div class="part scene' + (open ? ' open' : '') + '" id="p-' + r.id + '">' + head(r.id, "scene", n, f.title || "Untitled", L.length ? L.length + " lines" : "");
   if(!open) return h + '</div>';
   h += '<div class="body">' + txt(r, "scene", "sum", "Add a summary of this scene")
     + '<div class="k">Who plays whom</div>' + (txt(r, "cast", "small", "Who plays whom") || '')
-    + '<div class="k">Lines · tap 🙋 to claim a role</div>' + (ED && ED.rid === r.id && ED.f === "lines" ? edBox() : dialogSheet(r));
+    + '<div class="k">Lines</div>' + (ED && ED.rid === r.id && ED.f === "lines" ? edBox() : dialogSheet(r));
   return h + '</div></div>';
 }
 function paint(){
@@ -414,7 +435,8 @@ function paint(){
 function typing(){ const a = document.activeElement; return ED || LED || (a && /TEXTAREA|INPUT/.test(a.tagName) && a.value); }
 
 /* ---------- actions ---------- */
-document.addEventListener("input", function(ev){ if(ev.target.id === "edt" && ED) ED.text = ev.target.value; if(ev.target.id === "lnt" && LED) LED.text = ev.target.value; });
+document.addEventListener("change", function(ev){ if(ev.target.id === "lnr" && LED){ LED.role = ev.target.value; paint(); const f = $(LED.role === "(new)" ? "lnn" : "lnt"); if(f) f.focus(); } });
+document.addEventListener("input", function(ev){ if(ev.target.id === "edt" && ED) ED.text = ev.target.value; if(ev.target.id === "lnt" && LED){ LED.say = ev.target.value; LED.text = ev.target.value; } if(ev.target.id === "lnn" && LED) LED.newRole = ev.target.value; });
 document.addEventListener("toggle", function(ev){
   const t = ev.target; if(!t.classList) return;
   if(t.classList.contains("changes")) CHG = t.open;
@@ -478,25 +500,39 @@ document.addEventListener("click", function(ev){
     return;
   }
   /* edit, add and remove single lines of dialogue */
-  if(act === "lnedit" || act === "lnadd"){
+  if(act === "lnedit" || act === "lnins"){
     if(busyEdit() && !confirm("Drop your unsaved edit?")) return;
-    const L = dialog(DATA.rows[rid].f.lines), i = act === "lnadd" ? L.length : +b.dataset.i;
-    const v = act === "lnadd" ? "" : L[i].text;
-    ED = null; LED = { rid: rid, i: i, base: v, text: v, want: v, focus: true }; paint(); return;
+    const L = dialog(DATA.rows[rid].f.lines), i = +b.dataset.i;
+    if(act === "lnedit"){
+      const x = L[i];
+      LED = { rid: rid, mode: "edit", i: i, want: x.text, role: x.dir ? "(dir)" : x.role, oldRole: x.role, how: x.how || "", say: x.dir ? x.text.replace(/^\(|\)$/g, "") : x.say, focus: true };
+    } else {
+      /* a new line below: default to whoever spoke before the person on this line */
+      let role = "(dir)"; const cur = L[i] && L[i].role;
+      for(let j = i - 1; j >= 0; j--){ if(L[j].role && L[j].role !== cur){ role = L[j].role; break; } }
+      if(role === "(dir)" && cur) role = cur;
+      LED = { rid: rid, mode: "insert", i: i, after: L[i] ? L[i].text : null, role: role, say: "", focus: true };
+    }
+    LED.base = LED.say; LED.text = LED.say; ED = null; paint(); return;
   }
   if(act === "lncancel"){ LED = null; paint(); return; }
   if(act === "lnsave"){
     if(!LED) return;
-    const e = LED, v = e.text.trim().replace(/\s*\|\s*/g, " ").replace(/\n\s*\n+/g, "\n");
     if(!name()){ askName(); return; }
+    const e = LED, v = lineText(e);
+    if(v === null){ toast("Type the new role's name."); return; }
+    if(!v){ toast(e.mode === "edit" ? "Type the line, or use 🗑 to delete it." : "Type the line first."); return; }
     LED = null;
     mutate(e.rid, "lines", function(t){
-      const L = dialog(t);
-      if(e.want === ""){ if(!v) return null; L.push(splitClaim(v, v)); return undialog(L); }
-      let j = L[e.i] && L[e.i].text === e.want ? e.i : L.findIndex(function(x){ return x.text === e.want; });
+      const L = dialog(t), find = function(want, at){ return L[at] && L[at].text === want ? at : L.findIndex(function(x){ return x.text === want; }); };
+      if(e.mode === "insert"){
+        const j = e.after == null ? -1 : find(e.after, e.i);
+        if(e.after != null && j < 0){ toast("The scene changed. Try again."); return null; }
+        L.splice(j + 1, 0, splitClaim(v, v)); return undialog(L);
+      }
+      const j = find(e.want, e.i);
       if(j < 0){ toast("That line changed. Try again."); return null; }
-      if(!v) L.splice(j, 1); else L[j].text = v;
-      return undialog(L);
+      L[j].text = v; return undialog(L);
     }).then(function(){ toast("Saved."); });
     return;
   }
