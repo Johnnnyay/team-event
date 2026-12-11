@@ -79,6 +79,16 @@ h1{font-size:26px;line-height:1.2;margin:0 0 4px}
 .song .top .a{color:var(--muted);font-size:13px}
 .song .links{display:flex;gap:10px;font-size:12.5px;font-weight:600;margin:2px 0 4px}
 .song .note{font-size:13px;color:var(--muted);margin-bottom:2px}
+.sheet{margin-top:4px;border:1px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden}
+.sheet .sh{font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding:7px 10px 3px;border-top:1px solid var(--line)}
+.sheet .sh:first-child{border-top:0}
+.sheet .ln{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:4px 6px 4px 10px;font-size:13.5px;line-height:1.35;border-top:1px dashed var(--line)}
+.sheet .sh + .ln{border-top:0}
+.sheet .ln.taken .tx{color:var(--ink)}
+.sheet .ln .tx{color:var(--ink-2);min-width:0;overflow-wrap:anywhere}
+.sheet .ln .wh{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;flex-shrink:0;max-width:55%}
+.sheet .chip{font-size:12px;padding:1px 2px 1px 8px}
+.sheet .sgn{padding:1px 8px;font-size:13px}
 .song .v.part{background:var(--card);border:1px dashed var(--line-2);margin:6px 0 0;padding:6px 9px;white-space:pre-wrap;font-size:13.5px}
 .dz{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
 .dz:first-of-type{border-top:0;padding-top:0;margin-top:0}
@@ -138,14 +148,14 @@ footer{color:var(--muted);font-size:12px;margin-top:30px}
 <div id="upd" hidden><span id="updt"></span><button type="button" class="btn" id="updgo">Reload</button></div>
 <div class="toast" id="toast"></div>
 <script>
-const BUILD = "2026-12-10T20:30:23Z";
+const BUILD = "2026-12-11T18:30:48Z";
 const SELF = document.currentScript ? document.currentScript.textContent : "";
 const EVENT = (/[?&]e=([0-9a-z-]+)/.exec(location.search) || [])[1] || "2026-12-31-gala";
 const API = "https://health-intake-api.vercel.app/api/save-functions?doc=gala&event=" + EVENT + "&part=script";
 document.getElementById("back").href = "./#" + EVENT;
 
-const LABEL = { title: "Name", text: "Text", scene: "What happens", lines: "Lines", cast: "Who plays whom", part: "Who sings which line", song: "Song", screen: "Screen", notes: "Notes", length: "Length", note: "Note", artist: "Artist", link: "Link", by: "By" };
-const HINT = { part: "Verse 1: Annie\nPre-chorus: Lister\nChorus: everyone", lines: "NAME: what they say\n\nNAME: the reply", scene: "What happens on stage, step by step" };
+const LABEL = { title: "Name", text: "Text", scene: "What happens", lines: "Lines", cast: "Who plays whom", part: "Lyrics: paste the part we sing, one line per row. [Chorus] rows are section names.", song: "Song", screen: "Screen", notes: "Notes", length: "Length", note: "Note", artist: "Artist", link: "Link", by: "By" };
+const HINT = { part: "[Verse 1]\nfirst line\nsecond line\n[Chorus]\nchorus line", lines: "NAME: what they say\n\nNAME: the reply", scene: "What happens on stage, step by step" };
 /* the songs that have a dance, in show order, with the plan from the Dec 9 call */
 const DANCE = [
   ["Can't Stop the Feeling", "Opening dance. The same moves for everyone."],
@@ -232,10 +242,48 @@ function songCard(o){
     + (f.note ? '<div class="note">' + esc(f.note) + '</div>' : '');
   if(everyone(o)) return h + '<div class="ppl"><span class="kk">🎤</span><b>' + esc(f.part) + '</b></div></div>';
   h += signLine(o, "sing");
-  if(mine(o, "part")) h += edBox();
-  else if(f.part) h += '<div class="k">Who sings which line</div><div class="v part" data-act="edit" data-rid="' + o.id + '" data-f="part" title="Tap to edit">' + esc(f.part) + '</div>';
-  else h += '<div class="mini"><button type="button" data-act="edit" data-rid="' + o.id + '" data-f="part">+ Who sings which line</button></div>';
-  return h + '</div>';
+  if(mine(o, "part")) return h + edBox() + '</div>';
+  if(!f.part) return h + '<div class="mini"><button type="button" data-act="edit" data-rid="' + o.id + '" data-f="part">+ Paste the lyrics, then everyone claims lines</button></div></div>';
+  const me = key(name());
+  h += '<div class="k">Lyrics: tap 🙋 on the lines you\'ll sing</div><div class="sheet">';
+  sheet(f.part).forEach(function(L, i){
+    if(L.head){ h += '<div class="sh">' + esc(L.text) + '</div>'; return; }
+    if(!L.text) return;
+    const has = L.who.some(function(w){ return key(w) === me; });
+    h += '<div class="ln' + (L.who.length ? ' taken' : '') + '"><span class="tx">' + esc(L.text) + '</span><span class="wh">'
+      + L.who.map(function(w){ return '<span class="chip">' + esc(w) + '<button type="button" data-act="claim" data-rid="' + o.id + '" data-i="' + i + '" data-who="' + esc(w) + '" data-on="0" aria-label="Take ' + esc(w) + ' off this line">×</button></span>'; }).join("")
+      + (has ? '' : '<button type="button" class="sgn" data-act="claim" data-rid="' + o.id + '" data-i="' + i + '" data-on="1">🙋</button>') + '</span></div>';
+  });
+  return h + '</div><div class="mini"><button type="button" data-act="edit" data-rid="' + o.id + '" data-f="part">✎ Edit the lyrics</button></div></div>';
+}
+/* the lyric sheet lives in the song's `part` text: one line per row, "[Chorus]" rows are section
+   names, and who claimed a line is written after a bar: "a line of the song | Annie, Ding" */
+function sheet(t){
+  return String(t || "").split("\n").map(function(raw){
+    const s = raw.trim();
+    if(/^\[.*\]$/.test(s) || /^#/.test(s)) return { head: true, text: s.replace(/^#+\s*/, "").replace(/^\[|\]$/g, "") };
+    const m = /^(.*?)\s*\|\s*(.*)$/.exec(s);
+    return m ? { text: m[1], who: m[2].split(",").map(function(x){ return x.trim(); }).filter(Boolean) } : { text: s, who: [] };
+  });
+}
+function unsheet(L, raw){
+  return L.map(function(x, i){ return x.head ? raw[i] : x.text + (x.who.length ? " | " + x.who.join(", ") : ""); }).join("\n");
+}
+/* claim or drop one line; if someone saved the sheet in between, redo it on their version */
+function claim(rid, i, who, on, want, again){
+  const r = DATA.rows[rid]; if(!r) return;
+  const base = r.f.part || "", raw = base.split("\n"), L = sheet(base);
+  const j = L[i] && !L[i].head && L[i].text === want ? i : L.findIndex(function(x){ return !x.head && x.text === want; });
+  if(j < 0){ toast("That line changed. Try again."); paint(); return; }
+  const k = key(who);
+  L[j].who = L[j].who.filter(function(w){ return key(w) !== k; });
+  if(on) L[j].who.push(who);
+  const value = unsheet(L, raw);
+  r.f.part = value; paint(); r.f.part = base;
+  post({ op: "sedit", rid: rid, field: "part", value: value, base: base }).then(paint).catch(function(err){
+    if(err.conflict && !again && DATA.rows[rid]){ claim(rid, i, who, on, want, true); return; }
+    fail(err);
+  });
 }
 function addSongForm(stage){
   if(ADD !== "s:" + stage) return '<div class="mini"><button type="button" data-act="addform" data-k="s:' + stage + '">+ Add a song</button></div>';
@@ -347,6 +395,12 @@ document.addEventListener("click", function(ev){
     else if(act === "sign" && (r[list] || {})[key(who)]) on = false;
     r[list] = r[list] || {}; if(on) r[list][key(who)] = who; else delete r[list][key(who)]; paint();
     post({ op: "svote", rid: rid, list: list, who: who, on: on }).then(paint).catch(fail);
+    return;
+  }
+  if(act === "claim"){
+    if(!name()){ askName(); return; }
+    const i = +b.dataset.i, L = sheet((DATA.rows[rid].f || {}).part);
+    claim(rid, i, b.dataset.who || name(), b.dataset.on === "1", L[i] && L[i].text);
     return;
   }
   if(act === "addform"){ if(b.dataset.k && !name()){ askName(); return; } ADD = b.dataset.k; paint(); const i = $(/^d:/.test(ADD) ? "af-link" : "af-title"); if(i) i.focus(); return; }
